@@ -16,7 +16,7 @@ $gallery = latest_news(5, 'activity', null, true);
 $deptCount = array_sum(array_map('count', $groups));
 $director = Settings::get('director_name', '[ชื่อ–สกุล]');
 $applyUrl = Settings::get('apply_url') ?: page_url('curriculum');
-$arches = require BASE_PATH . '/app/views/roiet_symbols.php';
+$arches = require BASE_PATH . '/app/views/hero_arches.php';
 $slides = active_slides();
 
 $pageTitle  = '';
@@ -39,11 +39,10 @@ require BASE_PATH . '/app/views/header.php';
         <a class="btn-outline" href="<?= e(page_url('about')) ?>">รู้จักวิทยาลัย</a>
       </div>
     </div>
-    <div class="arches" role="img" aria-label="สัญลักษณ์จังหวัดร้อยเอ็ด: <?= e(implode(' ', array_map(fn($a) => strip_tags($a['label']), $arches))) ?>">
+    <div class="arches" role="img" aria-label="<?= e(implode(' · ', array_column($arches, 'alt'))) ?>">
       <?php foreach ($arches as $a): ?>
-        <div style="height:<?= $a['height'] ?>;--ad:<?= $a['delay'] ?>" aria-hidden="true">
-          <img src="<?= e(url('assets/roiet/' . $a['file'])) ?>" alt="" style="object-position:<?= $a['position'] ?>" decoding="async">
-          <span><?= $a['label'] ?></span>
+        <div style="flex-grow:<?= $a['grow'] ?>;height:<?= $a['height'] ?>;--ad:<?= $a['delay'] ?>" aria-hidden="true">
+          <img src="<?= e(url('assets/hero/' . $a['file'])) ?>" alt="" style="object-position:<?= $a['position'] ?>" decoding="async">
         </div>
       <?php endforeach; ?>
     </div>
@@ -73,10 +72,6 @@ require BASE_PATH . '/app/views/header.php';
       <a class="ul" href="#depts" style="border-top-color:<?= e($g['light']) ?>"><div class="hd n"><?= e($g['label']) ?></div><div class="c"><?= count($depts) ?> แผนกวิชา</div></a>
     <?php endforeach; ?>
   </div>
-    <p class="wrap arch-credit">ภาพจาก Wikimedia Commons (ย่อและครอบตัด):
-      <?php foreach ($arches as $i => $a): ?><?= $i ? ' · ' : '' ?><a href="<?= e($a['source']) ?>" target="_blank" rel="noopener"><?= e(strip_tags($a['label'])) ?></a> โดย <?= e($a['author']) ?>
-        (<?php if ($a['license'] === 'CC BY-SA 4.0'): ?><a href="https://creativecommons.org/licenses/by-sa/4.0/deed.th" target="_blank" rel="noopener license"><?= e($a['license']) ?></a><?php else: ?><?= e($a['license']) ?><?php endif; ?>)<?php endforeach; ?>
-    </p>
   </div>
   <div class="curtain" aria-hidden="true"><div class="curtain-in">
     <div class="seal-wrap"><img class="seal" src="<?= e(url('assets/seal.png')) ?>" alt=""></div>
