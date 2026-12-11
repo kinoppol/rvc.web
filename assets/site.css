@@ -98,6 +98,15 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .curtain .name{font-size:26px;font-weight:600;line-height:1.4;animation:nameIn .9s cubic-bezier(.2,.7,.2,1) .45s both}
 .curtain .line{height:2px;width:120px;margin:14px auto 12px;background:var(--gold);transform-origin:center;animation:draw .8s cubic-bezier(.2,.7,.2,1) .8s both}
 .curtain .en{font-size:.8125rem;letter-spacing:.18em;text-transform:uppercase;color:var(--soft);animation:fadeIn .6s ease 1s both}
+/* มือถือ/แท็บเล็ต: ส่วนบนสูงกว่าจอ ฉากเปิดจึงคลุมเต็มจอแทน ให้ตราอยู่กลางจอเสมอ */
+@media (max-width:1179px),(max-height:600px){
+  .curtain{position:fixed;z-index:500;pointer-events:auto}
+}
+@media (max-width:767px){
+  .curtain .seal-wrap,.curtain .seal{width:128px;height:128px}
+  .curtain .name{font-size:clamp(20px,6.4vw,26px);text-wrap:balance;animation-name:rise}
+  .curtain .en{font-size:.75rem;letter-spacing:.12em}
+}
 
 /* ส่วนบนหน้าแรกแบบสไลด์: ฉากเปิด → ภาพสไลด์จากระบบจัดการ (เลื่อนเปลี่ยนอัตโนมัติ) */
 .hero-track{display:grid;position:relative}
@@ -189,6 +198,12 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .director figure{flex:0 1 300px;min-width:220px;margin:0}
 .director .photo{aspect-ratio:4/5;background:#e9eef6 center/cover no-repeat}
 .director figcaption{margin-top:12px;font-size:.875rem;color:var(--mute);border-left:2px solid var(--seal);padding-left:10px}
+.director-fig{float:right;width:min(280px,42%);margin:6px 0 24px 36px}
+.director-fig img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:#e9eef6}
+.director-fig figcaption{margin-top:12px;font-size:.875rem;color:var(--mute);border-left:2px solid var(--seal);padding-left:10px}
+.director-fig b{color:var(--ink)}
+.director-fig+.prose::after{content:"";display:block;clear:both}
+@media (max-width:600px){.director-fig{float:none;width:100%;max-width:280px;margin:28px auto 28px}}
 .director .txt{flex:1 1 480px;min-width:0}
 .quote-mark{font-size:6rem;line-height:.8;color:var(--seal);height:48px}
 .quote{margin:0;font-size:1.5rem;line-height:1.7;font-weight:500}
@@ -307,11 +322,13 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .btn-line{min-height:44px;padding:0 18px;border-radius:3px;border:1px solid #8796ad;background:#fff;color:var(--ink);font:500 .9375rem 'IBM Plex Sans Thai',sans-serif;cursor:pointer}
 .btn-navy{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:3px;background:var(--navy);color:#fff!important;font-weight:600;text-decoration:none}
 
-@media (max-width:1179px){.desk{display:none!important}.mob{display:inline-flex!important}}
+@media (max-width:1179px){.desk{display:none!important}.mob{display:inline-flex!important}.mainnav+.head-r{margin-left:auto}}
 @media (max-width:767px){
   .wrap{padding:0 16px}
   .notice .tag{margin-left:-16px}
-  .head-in{min-height:68px;gap:12px}
+  .head-in{min-height:68px;gap:8px}
+  .logo{flex:0 1 auto;min-width:0;gap:10px}.logo-t{min-width:0;padding-left:10px}
+  .head-r{flex:none;gap:2px}
   .seal{width:44px;height:44px}
   .logo-t .hd{font-size:1rem}.logo-t .en{display:none}
   .hero-in{padding-top:40px;gap:24px}
@@ -328,6 +345,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
   .unit-nav{top:69px}
   .page-h h1{font-size:1.75rem}
 }
+@media (max-width:480px){.menu-btn{width:44px;padding:0;font-size:0;gap:0;justify-content:center}.logo-t .hd{font-size:.9375rem}}
 /* รูปย่อข่าวที่ไม่มีภาพหน้าปก: ภาพสัญลักษณ์เอกสาร · แนบ PDF → หน้าแรกของ PDF */
 [data-doc],.card .img[data-doc],.news-row .th[data-doc],.cover[data-doc]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 76'%3E%3Cpath d='M4 2h38l16 16v54a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z' fill='%23fff' stroke='%23a9b7cc' stroke-width='2'/%3E%3Cpath d='M42 2v14a2 2 0 0 0 2 2h14' fill='%23e3e9f2' stroke='%23a9b7cc' stroke-width='2' stroke-linejoin='round'/%3E%3Cg stroke='%23c9d3e2' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 30h34M12 38h34M12 46h34M12 54h22'/%3E%3C/g%3E%3C/svg%3E");background-size:auto 56%;background-position:center;background-repeat:no-repeat}
 [data-doc][data-pdf],.card .img[data-doc][data-pdf],.news-row .th[data-doc][data-pdf],.cover[data-doc][data-pdf]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 76'%3E%3Cpath d='M4 2h38l16 16v54a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z' fill='%23fff' stroke='%23a9b7cc' stroke-width='2'/%3E%3Cpath d='M42 2v14a2 2 0 0 0 2 2h14' fill='%23e3e9f2' stroke='%23a9b7cc' stroke-width='2' stroke-linejoin='round'/%3E%3Cg stroke='%23c9d3e2' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 26h34M12 34h34M12 42h22'/%3E%3C/g%3E%3Crect x='10' y='52' width='28' height='14' rx='2' fill='%23b42318'/%3E%3Ctext x='24' y='62.5' text-anchor='middle' font-family='Arial,sans-serif' font-size='10' font-weight='700' fill='%23fff'%3EPDF%3C/text%3E%3C/svg%3E")}

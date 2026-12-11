@@ -25,6 +25,12 @@ require BASE_PATH . '/app/views/header.php';
 <div class="wrap layout">
   <article class="main-col article">
     <?php if (!$p['is_published']): ?><div class="draft-banner">ตัวอย่าง — หน้านี้ยังไม่เผยแพร่</div><?php endif; ?>
+    <?php if ($p['slug'] === 'director-message' && ($ph = Settings::get('director_photo')) !== ''): $dn = Settings::get('director_name'); ?>
+      <figure class="director-fig">
+        <img src="<?= e(upload_url($ph)) ?>" alt="<?= e(trim('ผู้อำนวยการ ' . $dn)) ?>" decoding="async">
+        <figcaption><?php if ($dn !== ''): ?><b><?= e($dn) ?></b><br><?php endif; ?>ผู้อำนวยการ<?= e(Settings::get('site_name')) ?></figcaption>
+      </figure>
+    <?php endif; ?>
     <div class="prose"><?= text_to_html((string) $p['body']) ?></div>
     <?php if ($p['slug'] === 'contact'): ?>
       <div class="box" style="margin-top:24px"><h3><?= e(Settings::get('site_name')) ?></h3>
