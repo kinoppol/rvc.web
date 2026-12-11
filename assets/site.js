@@ -245,6 +245,61 @@
       })
       .catch(function () { drv.remove(); });
   })();
+  /* ---------- คลิกภาพ → ขยายกลางจอ (ปิดด้วย × / คลิกพื้นหลัง / Esc · ลูกศรหรือปัดเพื่อดูภาพถัดไป) ---------- */
+  var lbLinks = [].slice.call(document.querySelectorAll('a[data-lightbox]'));
+  if (lbLinks.length && window.HTMLDialogElement) (function () {
+    var svg = function (d) { return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="' + d + '"/></svg>'; };
+    var dlg = document.createElement('dialog'), at = 0, tx = null, moved = false;
+    dlg.className = 'lb';
+    dlg.setAttribute('aria-label', 'ภาพขยาย');
+    dlg.innerHTML = '<div class="lb-im"></div>'
+      + '<button type="button" class="lb-p" aria-label="ภาพก่อนหน้า">' + svg('M15 5l-7 7 7 7') + '</button>'
+      + '<button type="button" class="lb-n" aria-label="ภาพถัดไป">' + svg('M9 5l7 7-7 7') + '</button>'
+      + '<button type="button" class="lb-x" aria-label="ปิด" autofocus>' + svg('M6 6l12 12M18 6L6 18') + '</button>';
+    document.body.appendChild(dlg);
+    var box = dlg.querySelector('.lb-im');
+    function show(n) {
+      at = (n + lbLinks.length) % lbLinks.length;
+      var im = new Image(), t = lbLinks[at].querySelector('img');
+      im.alt = t ? t.alt : '';
+      im.draggable = false;
+      im.src = lbLinks[at].href;
+      box.textContent = '';
+      box.appendChild(im);
+    }
+    lbLinks.forEach(function (a, i) {
+      a.addEventListener('click', function (e) {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;   // เปิดแท็บใหม่ได้ตามปกติ
+        e.preventDefault();
+        show(i);
+        dlg.showModal();
+        document.documentElement.style.overflow = 'hidden';
+        document.dispatchEvent(new Event('rvc:lightbox'));
+      });
+    });
+    dlg.addEventListener('close', function () {
+      document.documentElement.style.overflow = '';
+      document.dispatchEvent(new Event('rvc:lightbox'));
+    });
+    dlg.addEventListener('click', function (e) {
+      if (moved) { moved = false; return; }
+      if (e.target.closest('.lb-p')) show(at - 1);
+      else if (e.target.closest('.lb-n')) show(at + 1);
+      else if (e.target.closest('.lb-x') || e.target.tagName !== 'IMG') dlg.close();
+    });
+    dlg.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') show(at - 1);
+      if (e.key === 'ArrowRight') show(at + 1);
+    });
+    dlg.style.touchAction = 'pan-y pinch-zoom';
+    dlg.addEventListener('pointerdown', function (e) { moved = false; tx = e.pointerType !== 'mouse' && e.isPrimary ? e.clientX : null; });
+    dlg.addEventListener('pointerup', function (e) {
+      if (tx === null || !e.isPrimary) return;
+      var dx = e.clientX - tx; tx = null;
+      if (Math.abs(dx) > 50) { moved = true; show(at + (dx < 0 ? 1 : -1)); }
+    });
+    dlg.addEventListener('pointercancel', function () { tx = null; });
+  })();
   /* ---------- ส่วนบนหน้าแรกแบบสไลด์ ---------- */
   var hero = document.querySelector('.hero.has-slides');
   if (hero) (function () {
@@ -274,7 +329,7 @@
     }
     function replayIntro() {
       hero.style.setProperty('--intro', '0s');
-      slides[0].querySelectorAll('.aff,.rule,h1,.lead,.cta,.arches div').forEach(function (el) {
+      slides[0].querySelectorAll('.aff,.rule,h1,.lead,.cta,.arch').forEach(function (el) {
         el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
       });
     }
@@ -305,7 +360,7 @@
     }
     slides.forEach(function (el) { var im = el.querySelector('img'); if (im) im.addEventListener('load', function () { if (slides[cur] === el) fit(); }); });
     window.addEventListener('resize', fit);
-    function paused() { return userPaused || hoverPaused || focusPaused || offscreen || document.hidden; }
+    function paused() { return userPaused || hoverPaused || focusPaused || offscreen || document.hidden || !!document.querySelector('.lb[open]'); }
     function schedule() {
       clearTimeout(timer);
       hero.classList.toggle('paused', paused());
@@ -340,6 +395,7 @@
     });
     hero.addEventListener('focusout', function (e) { if (!hero.contains(e.relatedTarget)) { focusPaused = false; hold(); } });
     document.addEventListener('visibilitychange', hold);
+    document.addEventListener('rvc:lightbox', hold);
     hero.addEventListener('keydown', function (e) {
       if (e.target.closest && e.target.closest('.hero-ctl')) {
         if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); }

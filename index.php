@@ -39,11 +39,11 @@ require BASE_PATH . '/app/views/header.php';
         <a class="btn-outline" href="<?= e(page_url('about')) ?>">รู้จักวิทยาลัย</a>
       </div>
     </div>
-    <div class="arches" role="img" aria-label="<?= e(implode(' · ', array_column($arches, 'alt'))) ?>">
-      <?php foreach ($arches as $a): ?>
-        <div style="flex-grow:<?= $a['grow'] ?>;height:<?= $a['height'] ?>;--ad:<?= $a['delay'] ?>" aria-hidden="true">
-          <img src="<?= e(url('assets/hero/' . $a['file'])) ?>" alt="" style="object-position:<?= $a['position'] ?>" decoding="async">
-        </div>
+    <div class="arches" role="group" aria-label="ภาพวิทยาลัย">
+      <?php foreach ($arches as $a): $src = url('assets/hero/' . $a['file']); ?>
+        <a class="arch" href="<?= e($src) ?>" data-lightbox style="--ad:<?= $a['delay'] ?>" aria-label="ดูภาพขยาย: <?= e($a['alt']) ?>">
+          <img src="<?= e($src) ?>" alt="<?= e($a['alt']) ?>" style="object-position:<?= $a['position'] ?>" decoding="sync" draggable="false">
+        </a>
       <?php endforeach; ?>
     </div>
   </div>
