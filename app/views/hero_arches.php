@@ -1,19 +1,19 @@
 <?php
 /**
- * ภาพในซุ้มโค้ง 4 ช่องของส่วนบนหน้าแรก (ซ้าย→ขวา บน→ล่าง) — คลิกแล้วขยายกลางจอ ไม่มีคำอธิบายใต้ภาพ
+ * ภาพในซุ้มโค้ง 4 ช่องของส่วนบนหน้าแรก (เรียงจากซ้ายไปขวา) — คลิกแล้วขยายกลางจอ ไม่มีคำอธิบายใต้ภาพ
  *
- * เปลี่ยนภาพ: วางไฟล์แนวนอน (กว้างราว 1200px) ใน assets/hero/ แล้วแก้ file, position (จุดที่ต้องการให้อยู่กลางซุ้ม)
- * alt = คำบรรยายสำหรับโปรแกรมอ่านหน้าจอ
+ * เปลี่ยนภาพ: วางไฟล์ใหม่ใน assets/hero/ — file = ภาพแนวตั้งในซุ้ม · full = ภาพเต็มแนวนอนเมื่อคลิกขยาย
+ * grow = ความกว้างเทียบกับซุ้มอื่น · alt = คำบรรยายสำหรับโปรแกรมอ่านหน้าจอ
  *
- * @return list<array{delay:string, alt:string, file:string, position:string}>
+ * @return list<array{height:string, grow:string, delay:string, file:string, full:string, alt:string}>
  */
 return [
-    ['delay' => '.3s',  'file' => 'students-kitchen-wide.jpg', 'position' => '50% 50%',
+    ['height' => '71%', 'grow' => '1.55', 'delay' => '.3s', 'file' => 'students-kitchen.jpg', 'full' => 'students-kitchen-wide.jpg',
         'alt' => 'นักเรียน นักศึกษาในครัวปฏิบัติการ'],
-    ['delay' => '.45s', 'file' => 'royal-award-wide.jpg', 'position' => '45% 50%',
+    ['height' => '95%', 'grow' => '1.65', 'delay' => '.45s', 'file' => 'royal-award.jpg', 'full' => 'royal-award-wide.jpg',
         'alt' => 'อาคารลายขิด สถานศึกษารางวัลพระราชทาน ประจำปีการศึกษา 2564'],
-    ['delay' => '.6s',  'file' => 'heritage-wide.jpg', 'position' => '50% 50%',
+    ['height' => '84%', 'grow' => '1.28', 'delay' => '.6s', 'file' => 'heritage.jpg', 'full' => 'heritage-wide.jpg',
         'alt' => 'ภาพถ่ายเก่าเมื่อครั้งเป็นโรงเรียนช่างสตรีร้อยเอ็ด จุดกำเนิดของวิทยาลัย'],
-    ['delay' => '.75s', 'file' => 'students-library-wide.jpg', 'position' => '30% 50%',
+    ['height' => '71%', 'grow' => '1.55', 'delay' => '.75s', 'file' => 'students-library.jpg', 'full' => 'students-library-wide.jpg',
         'alt' => 'นักเรียน นักศึกษาในห้องสมุดและห้องปฏิบัติการเครื่องดื่ม'],
 ];

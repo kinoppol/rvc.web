@@ -40,9 +40,9 @@ require BASE_PATH . '/app/views/header.php';
       </div>
     </div>
     <div class="arches" role="group" aria-label="ภาพวิทยาลัย">
-      <?php foreach ($arches as $a): $src = url('assets/hero/' . $a['file']); ?>
-        <a class="arch" href="<?= e($src) ?>" data-lightbox style="--ad:<?= $a['delay'] ?>" aria-label="ดูภาพขยาย: <?= e($a['alt']) ?>">
-          <img src="<?= e($src) ?>" alt="<?= e($a['alt']) ?>" style="object-position:<?= $a['position'] ?>" decoding="sync" draggable="false">
+      <?php foreach ($arches as $a): ?>
+        <a class="arch" href="<?= e(url('assets/hero/' . $a['full'])) ?>" data-lightbox style="flex-grow:<?= $a['grow'] ?>;height:<?= $a['height'] ?>;--ad:<?= $a['delay'] ?>" aria-label="ดูภาพขยาย: <?= e($a['alt']) ?>">
+          <img src="<?= e(url('assets/hero/' . $a['file'])) ?>" alt="<?= e($a['alt']) ?>" decoding="sync" draggable="false">
         </a>
       <?php endforeach; ?>
     </div>
