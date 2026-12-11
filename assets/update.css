@@ -1,0 +1,77 @@
+/* หน้าอัปเดตระบบ + ภาพเคลื่อนไหวขณะอัปเดต */
+.upd-out{margin:8px 0 0;padding:10px 12px;background:var(--bg);border:1px solid var(--line2);border-radius:3px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.upd{--gold:#f2c14e;width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 32px);border:0;border-radius:8px;padding:32px 28px 24px;background:#fff;color:var(--ink);text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+.upd[open]{animation:updIn .3s ease-out}
+.upd::backdrop{background:rgba(7,29,61,.8);backdrop-filter:blur(3px)}
+.upd h2{margin:20px 0 0;font-size:22px;line-height:1.5}
+.upd-s{margin:2px 0 0;color:var(--mute);font-size:14px}
+
+/* ตรากลางวงแหวนหมุน */
+.upd-stage{position:relative;width:176px;height:176px;margin:0 auto}
+.upd-rings{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.upd-rings circle{fill:none;stroke-width:6;stroke-linecap:round}
+.upd-rings .trk{stroke:var(--line2)}
+.upd-rings .arc,.upd-rings .orb{transform-origin:100px 100px}
+.upd-rings .a1{stroke:var(--blue);stroke-dasharray:28 72;animation:updSpin 1.5s linear infinite}
+.upd-rings .a2{stroke:var(--gold);stroke-width:4;stroke-dasharray:16 34;animation:updSpin 3.2s linear infinite reverse}
+.upd-rings .orb{animation:updSpin 2.4s cubic-bezier(.6,.2,.4,.8) infinite}
+.upd-rings .orb circle{fill:var(--gold);stroke:#fff;stroke-width:2}
+.upd-core{position:absolute;inset:32px;border-radius:50%;background:#fff;display:grid;place-items:center;animation:updPulse 2s ease-in-out infinite}
+.upd-core img{width:84px;height:84px;object-fit:contain}
+/* ข้อมูลไหลลงมาที่ตรา */
+.upd-pk{position:absolute;left:50%;top:-18px;width:0;height:70px}
+.upd-pk i{position:absolute;left:-5px;top:0;width:10px;height:10px;border-radius:2px;background:var(--blue);opacity:0;animation:updFall 1.8s ease-in infinite}
+.upd-pk i:nth-child(2){left:-21px;background:var(--gold);animation-delay:.6s}
+.upd-pk i:nth-child(3){left:11px;background:var(--navy);animation-delay:1.2s}
+
+.upd-dots i{font-style:normal;animation:updDot 1.4s infinite}
+.upd-dots i:nth-child(2){animation-delay:.2s}.upd-dots i:nth-child(3){animation-delay:.4s}
+
+.upd-bar{height:8px;margin:18px 0 0;border-radius:999px;background:var(--line2);overflow:hidden}
+.upd-bar b{display:block;height:100%;width:4%;border-radius:999px;transition:width .6s ease;background:linear-gradient(90deg,var(--blue) 35%,#6ea5ec 50%,var(--blue) 65%) 0/200% 100%;animation:updShine 1.4s linear infinite}
+
+.upd-steps{list-style:none;margin:18px auto 0;padding:0;display:grid;gap:8px;text-align:left;width:max-content;max-width:100%}
+.upd-steps li{display:flex;align-items:center;gap:10px;color:var(--mute);transition:color .3s}
+.upd-steps li[hidden]{display:none}
+.upd-steps li::before{content:'';flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:700;line-height:1}
+.upd-steps .now{color:var(--ink);font-weight:600}
+.upd-steps .now::before{border-color:var(--blue);border-top-color:transparent;animation:updSpin .8s linear infinite}
+.upd-steps .done{color:var(--ok)}
+.upd-steps .done::before{content:'✓';background:var(--ok);border-color:var(--ok);color:#fff;animation:updPop .3s ease-out}
+.upd-steps .fail{color:var(--bad);font-weight:600}
+.upd-steps .fail::before{content:'!';background:var(--bad);border-color:var(--bad);color:#fff}
+.upd-time{margin:16px 0 0;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.upd-err{margin-top:14px;padding:12px 14px;border-radius:3px;background:var(--badbg);color:var(--bad);font-size:14px;text-align:left;white-space:pre-line;overflow-wrap:anywhere;max-height:180px;overflow-y:auto}
+.upd .btn{margin-top:16px}
+.upd .btn[hidden]{display:none}
+
+/* จบการทำงาน */
+.upd-mark{position:absolute;right:14px;bottom:10px;width:56px;height:56px;display:none}
+.upd-mark circle{fill:var(--ok);stroke:#fff;stroke-width:4}
+.upd-mark.bad circle{fill:var(--bad)}
+.upd-mark path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;animation:updDraw .45s .15s ease-out both}
+.upd.is-ok .upd-mark.ok,.upd.is-bad .upd-mark.bad{display:block;animation:updPop .35s ease-out}
+.upd:is(.is-ok,.is-bad) :is(.arc,.orb,.upd-core,.upd-bar b){animation:none}
+.upd.is-ok .a1{stroke:var(--ok);stroke-dasharray:none}
+.upd.is-bad .a1{stroke:var(--bad);stroke-dasharray:none}
+.upd:is(.is-ok,.is-bad) :is(.a2,.orb,.upd-pk,.upd-dots){display:none}
+.upd.is-ok .upd-bar b{background:var(--ok)}
+.upd.is-bad .upd-bar b{background:var(--bad)}
+
+@keyframes updIn{from{opacity:0;transform:translateY(14px) scale(.97)}}
+@keyframes updSpin{to{transform:rotate(360deg)}}
+@keyframes updPulse{0%,100%{transform:none}50%{transform:scale(1.06)}}
+@keyframes updFall{0%{opacity:0;transform:none}25%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translateY(58px) scale(.4)}}
+@keyframes updDot{0%,60%,100%{opacity:.2}30%{opacity:1}}
+@keyframes updShine{from{background-position:100% 0}to{background-position:-100% 0}}
+@keyframes updPop{from{transform:scale(.3);opacity:0}}
+@keyframes updDraw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes updFade{50%{opacity:.35}}
+
+/* ผู้ใช้ที่ปิดภาพเคลื่อนไหว: ไม่หมุน/ไม่เลื่อน เหลือเพียงการจางเข้าออกให้รู้ว่ายังทำงานอยู่ */
+@media (prefers-reduced-motion:reduce){
+  .upd,.upd *,.upd *::before{animation:none!important;transition:none!important}
+  .upd-pk{display:none}
+  .upd:not(.is-ok):not(.is-bad) :is(.a1,.upd-dots i){animation:updFade 2s ease-in-out infinite!important}
+}

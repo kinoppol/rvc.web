@@ -6,6 +6,7 @@
 /storage/sessions/*
 /storage/logs/*
 /storage/cache/
+/storage/transfer/
 /uploads/*
 !/storage/sessions/.gitkeep
 !/storage/logs/.gitkeep

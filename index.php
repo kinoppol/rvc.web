@@ -133,7 +133,7 @@ require BASE_PATH . '/app/views/header.php';
   <div class="wrap">
     <div style="display:flex;flex-wrap:wrap;gap:16px 48px;align-items:baseline;margin-bottom:32px">
       <h2 class="hd h2" style="margin:0">แผนกวิชา</h2>
-      <p style="margin:0;color:var(--mute);max-width:40em">เปิดสอนระดับ ปวช. และ ปวส. ทั้งระบบปกติและระบบทวิภาคีร่วมกับสถานประกอบการ</p>
+      <p style="margin:0;color:var(--mute);max-width:40em">เปิดสอนระดับ ปวช. ปวส. และปริญญาตรี ทั้งระบบปกติและระบบทวิภาคีร่วมกับสถานประกอบการ</p>
     </div>
     <div class="depts">
       <?php foreach ($groups as $key => $depts): $g = unit_group($key); ?>

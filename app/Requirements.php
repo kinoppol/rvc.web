@@ -136,7 +136,7 @@ final class Requirements
         return PHP_OS_FAMILY === 'Windows' ? 'Windows' : substr(sprintf('%o', (int) @fileperms($path)), -4);
     }
 
-    private static function iniBytes(string $v): int
+    public static function iniBytes(string $v): int
     {
         $n = (int) $v;
         return match (strtolower(substr(trim($v), -1))) { 'g' => $n << 30, 'm' => $n << 20, 'k' => $n << 10, default => $n };

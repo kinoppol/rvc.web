@@ -2,6 +2,9 @@ Options -Indexes
 DirectoryIndex index.php
 
 # ซ่อนไฟล์ระบบ
+<IfModule mod_alias.c>
+    RedirectMatch 404 "/\.git(/|$)"
+</IfModule>
 <FilesMatch "^\.|\.(md|json|lock|log|sql|dist)$">
     Require all denied
 </FilesMatch>

@@ -20,6 +20,8 @@ const ADMIN_ICONS = [
     'set'  => 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12h2M3 12h2M12 3v2M12 19v2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4',
     'db'   => 'M12 3c4.4 0 8 1.3 8 3v12c0 1.7-3.6 3-8 3s-8-1.3-8-3V6c0-1.7 3.6-3 8-3zM4 6c0 1.7 3.6 3 8 3s8-1.3 8-3M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
     'sys'  => 'M9 12l2 2 4-4M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z',
+    'xfer' => 'M7 20V5M3 9l4-4 4 4M17 4v15M13 15l4 4 4-4',
+    'upd'  => 'M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4',
     'out'  => 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11',
     'ext'  => 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
     'imp'  => 'M12 3v12M7 10l5 5 5-5M4 17v3h16v-3',
@@ -41,6 +43,8 @@ const ADMIN_MENU = [
     ['ai', 'ผู้ช่วย AI', 'ai', 'ai.php', null, true],
     ['legacy', 'นำเข้าจากเว็บเดิม', 'imp', 'legacy.php', null, true],
     ['migrations', 'Migrations', 'db', 'migrations.php', null, true],
+    ['transfer', 'ส่งออก/นำเข้าข้อมูล', 'xfer', 'transfer.php', null, true],
+    ['update', 'อัปเดตระบบ', 'upd', 'update.php', null, true],
     ['system', 'ตรวจสอบระบบ', 'sys', 'system.php', null, true],
 ];
 

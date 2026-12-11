@@ -34,7 +34,7 @@ $menu = [
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="<?= e(url('assets/site.css')) ?>?v=14">
+<link rel="stylesheet" href="<?= e(url('assets/site.css')) ?>?v=15">
 <link rel="icon" type="image/png" href="<?= e(url('assets/seal.png')) ?>">
 </head>
 <body>
@@ -80,8 +80,8 @@ $menu = [
   </div>
   <div class="mega" id="mega" hidden>
     <div class="wrap mega-grid">
-      <div><div class="hd mega-t">แผนกวิชา</div>
-        <?php foreach ($deptAll as $depts): foreach ($depts as $d): ?><a class="ul" href="<?= e(unit_url($d)) ?>"><?= e($d['name']) ?></a><?php endforeach; endforeach; ?></div>
+      <div class="mega-dept"><div class="hd mega-t">แผนกวิชา</div>
+        <div class="cols2"><?php foreach ($deptAll as $depts): foreach ($depts as $d): ?><a class="ul" href="<?= e(unit_url($d)) ?>"><?= e($d['name']) ?></a><?php endforeach; endforeach; ?></div></div>
       <?php foreach ($megaCols as $col): ?>
         <div><a class="hd mega-t" href="<?= e(unit_url($col)) ?>"><?= e($col['name']) ?></a>
           <?php foreach ($col['works'] as $w): ?><a class="ul" href="<?= e(unit_url($w)) ?>"><?= e($w['name']) ?></a><?php endforeach; ?></div>

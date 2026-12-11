@@ -41,6 +41,9 @@ if (is_post()) {
         'sort'      => input_int('sort'),
         'is_active' => (int) !empty($_POST['is_active']),
     ];
+    if (Database::value("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'units' AND column_name = 'levels'")) {
+        $data['levels'] = $kind === 'department' ? mb_substr(input('levels'), 0, 120) : null;
+    }
     $_SESSION['_unit_form'] = $_POST;
     $errors = [];
     if ($data['name'] === '') {
@@ -87,9 +90,9 @@ if (is_post()) {
 
 if ($act === 'new' || $old) {
     $u = $old ?? ['id' => 0, 'name' => '', 'name_en' => '', 'slug' => '', 'kind' => input('kind') ?: 'department', 'group_key' => 'biz',
-        'parent_id' => null, 'intro' => '', 'contact' => '', 'cover' => null, 'sort' => 0, 'is_active' => 1];
+        'parent_id' => null, 'intro' => '', 'contact' => '', 'levels' => '', 'cover' => null, 'sort' => 0, 'is_active' => 1];
     if (!empty($_SESSION['_unit_form'])) {
-        $u = array_merge($u, array_intersect_key($_SESSION['_unit_form'], array_flip(['name', 'name_en', 'slug', 'kind', 'group_key', 'parent_id', 'intro', 'contact', 'sort'])));
+        $u = array_merge($u, array_intersect_key($_SESSION['_unit_form'], array_flip(['name', 'name_en', 'slug', 'kind', 'group_key', 'parent_id', 'intro', 'contact', 'levels', 'sort'])));
         unset($_SESSION['_unit_form']);
     }
     admin_header($u['id'] ? 'แก้ไขหน่วยงาน' : 'เพิ่มหน่วยงาน', 'units');
@@ -120,6 +123,8 @@ if ($act === 'new' || $old) {
         </div>
         <label class="f" for="in">เกี่ยวกับหน่วยงาน <span class="opt">(คำแนะนำ 3–4 บรรทัด)</span></label>
         <textarea id="in" name="intro"><?= e($u['intro']) ?></textarea>
+        <label class="f" for="lv">ระดับที่เปิดสอน <span class="opt">(เฉพาะแผนกวิชา คั่นด้วยจุลภาค)</span></label>
+        <input id="lv" name="levels" value="<?= e($u['levels'] ?? '') ?>" maxlength="120" placeholder="ปวช., ปวส.">
         <label class="f" for="ct">ข้อมูลติดต่อ <span class="opt">(อาคาร ชั้น โทร อีเมล — บรรทัดละรายการ)</span></label>
         <textarea id="ct" name="contact" style="min-height:90px"><?= e($u['contact']) ?></textarea>
       </section>

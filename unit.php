@@ -54,8 +54,8 @@ require BASE_PATH . '/app/views/header.php';
       <div class="tx">
         <h2>เกี่ยวกับ<?= $isDept ? 'แผนก' : 'หน่วยงาน' ?></h2>
         <div class="prose" style="font-size:1rem;color:var(--mute)"><?= $u['intro'] ? text_to_html($u['intro']) : '<p>[คำแนะนำหน่วยงาน — ผู้ดูแลแก้ไขได้จากระบบจัดการ › เว็บไซต์ย่อยหน่วยงาน]</p>' ?></div>
-        <?php if ($isDept): ?>
-          <div class="chips"><?php foreach (['ปวช.', 'ปวส.', 'ทวิภาคี'] as $c): ?><span style="background:<?= e($g['tint']) ?>;color:<?= e($g['color']) ?>;border:1px solid <?= e($g['color']) ?>33"><?= $c ?></span><?php endforeach; ?></div>
+        <?php if ($isDept && ($levels = array_filter(array_map('trim', explode(',', (string) ($u['levels'] ?? '')))))): ?>
+          <div class="chips"><?php foreach ($levels as $c): ?><span style="background:<?= e($g['tint']) ?>;color:<?= e($g['color']) ?>;border:1px solid <?= e($g['color']) ?>33"><?= e($c) ?></span><?php endforeach; ?></div>
         <?php endif; ?>
       </div>
     </div>

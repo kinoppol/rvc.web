@@ -19,6 +19,8 @@ require BASE_PATH . '/app/Auth.php';
 require BASE_PATH . '/app/Csrf.php';
 require BASE_PATH . '/app/Settings.php';
 require BASE_PATH . '/app/Migrator.php';
+require BASE_PATH . '/app/SelfUpdate.php';
+require BASE_PATH . '/app/SiteTransfer.php';
 require BASE_PATH . '/app/Requirements.php';
 require BASE_PATH . '/app/content.php';
 require BASE_PATH . '/app/Ai.php';
