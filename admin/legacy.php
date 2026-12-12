@@ -14,10 +14,12 @@ if (!Database::tableExists(Database::pdo(), 'legacy_files')) {
     exit;
 }
 
-$src = input('src') ?: 'news';
-if ($src !== 'pages' && !isset(LegacySite::SOURCES[$src])) {
-    $src = 'news';
-}
+/** แท็บ/ชนิดที่นำเข้าเป็นหน้าเว็บ (ไม่ใช่ข่าว) */
+const LEGACY_PAGE_TABS = ['base' => ['label' => 'ข้อมูลพื้นฐาน'], 'pages' => ['label' => 'หน้าเนื้อหาอื่น ๆ']];
+$tabs   = ['base' => LEGACY_PAGE_TABS['base']] + LegacySite::SOURCES + ['pages' => LEGACY_PAGE_TABS['pages']];
+$src    = input('src') ?: 'base';
+$src    = isset($tabs[$src]) ? $src : 'base';
+$isPage = isset(LEGACY_PAGE_TABS[$src]);
 
 /* ------------------------------ บันทึก ------------------------------ */
 if (is_post()) {
@@ -30,20 +32,24 @@ if (is_post()) {
         $skipIds = array_flip(array_map('intval', explode(',', input('skip'))));
         $res = ['ok' => true, 'done' => 0, 'remaining' => 0, 'total' => 0, 'failed' => [], 'warnings' => []];
         try {
-            if ($src === 'pages') {
-                $done = array_column(Database::all('SELECT id, source_ref FROM pages WHERE source_ref IS NOT NULL'), 'id', 'source_ref');
-                $todo = array_values(array_filter(LegacySite::pages(), fn($p) => !isset($done['page:' . $p]) && !isset($skipIds[crc32($p)])));
-                $res['total'] = count(LegacySite::pages());
+            if ($isPage) {
+                $all  = $src === 'base' ? LegacySite::basePaths() : LegacySite::otherPaths();
+                $done = LegacySite::importedPages();
+                $todo = array_values(array_filter($all, fn($p) => !isset($done[$p]) && !isset($skipIds[crc32($p)])));
+                $res['total'] = count($all);
+                $end = time() + 25;
                 foreach (array_slice($todo, 0, 5) as $path) {
+                    if (time() >= $end) {
+                        break;
+                    }
                     try {
-                        $p = LegacySite::page($path);
-                        $slug = slugify(trim(str_replace('/', '-', preg_replace('~^/(base9?|info|curriculum)/~', '', $path) ?? $path), '-')) ?: 'page';
-                        for ($base = $slug, $n = 2; Database::value('SELECT id FROM pages WHERE slug = ?', [$slug]); $n++) {
-                            $slug = $base . '-' . $n;
+                        $r = LegacySite::importPage($path, false, input('status') === 'published' && $src === 'base');
+                        if ($r['status'] === 'partial') {   // ไฟล์เอกสารยังทำสำเนาไม่ครบ — รอบถัดไปทำต่อ
+                            $res['partial'] = LegacySite::pageLabel($path) . ' — เหลือทำสำเนาอีก ' . $r['left'] . ' ไฟล์';
+                            break;
                         }
-                        Database::insert('pages', ['title' => mb_substr($p['title'], 0, 255), 'slug' => $slug, 'body' => $p['text'], 'is_published' => 0, 'source_ref' => 'page:' . $path]);
                         $res['done']++;
-                        array_push($res['warnings'], ...array_map(fn($w) => $path . ': ' . $w, $p['warnings']));
+                        array_push($res['warnings'], ...array_map(fn($w) => $path . ': ' . $w, $r['warnings']));
                     } catch (Throwable $ex) {
                         $res['failed'][] = crc32($path);
                         $res['warnings'][] = $path . ': ' . $ex->getMessage();
@@ -67,6 +73,21 @@ if (is_post()) {
                 }
                 $res['remaining'] = max(0, count($todo) - $res['done'] - count($res['failed']));
             }
+        } catch (Throwable $ex) {
+            $res = ['ok' => false, 'error' => $ex->getMessage()];
+        }
+        echo json_encode($res, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    if ($act === 'import_page') {   // นำเข้าทีละหน้า: เรียกจาก JavaScript ในแท็บหน้าเว็บ
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            $path = input('path');
+            if (!in_array($path, LegacySite::pages(), true)) {
+                throw new RuntimeException('ไม่พบหน้านี้ในเว็บเดิม');
+            }
+            $r = LegacySite::importPage($path, input('overwrite') === '1', input('status') === 'published');
+            $res = ['ok' => true, 'url' => $r['id'] ? url('admin/pages.php', ['act' => 'edit', 'id' => $r['id']]) : null] + $r;
         } catch (Throwable $ex) {
             $res = ['ok' => false, 'error' => $ex->getMessage()];
         }
@@ -99,7 +120,7 @@ if (is_post()) {
     $ok = 0;
     $skip = 0;
     $warn = [];
-    if ($act === 'import' && $src !== 'pages') {
+    if ($act === 'import' && !$isPage) {
         $publish = input('status') === 'published';
         foreach ($ids as $iid) {
             try {
@@ -112,23 +133,13 @@ if (is_post()) {
                 $warn[] = '#' . $iid . ': ' . $ex->getMessage();
             }
         }
-    } elseif ($act === 'import' && $src === 'pages') {
-        foreach ($paths as $path) {
+    } elseif ($act === 'import') {   // เบราว์เซอร์ที่ปิด JavaScript
+        $known = LegacySite::pages();
+        foreach (array_intersect($paths, $known) as $path) {
             try {
-                $ref = 'page:' . $path;
-                if (Database::value('SELECT id FROM pages WHERE source_ref = ?', [$ref])) {
-                    $skip++;
-                    continue;
-                }
-                $p = LegacySite::page($path);
-                $slug = slugify(trim(str_replace('/', '-', preg_replace('~^/(base9?|info|curriculum)/~', '', $path) ?? $path), '-')) ?: 'page';
-                $base = $slug;
-                for ($n = 2; Database::value('SELECT id FROM pages WHERE slug = ?', [$slug]); $n++) {
-                    $slug = $base . '-' . $n;
-                }
-                Database::insert('pages', ['title' => mb_substr($p['title'], 0, 255), 'slug' => $slug, 'body' => $p['text'], 'is_published' => 0, 'source_ref' => $ref]);
-                $ok++;
-                foreach ($p['warnings'] as $w) {
+                $r = LegacySite::importPage($path, input('overwrite') === '1', input('status') === 'published', 300);
+                $r['status'] === 'skipped' ? $skip++ : $ok++;
+                foreach ($r['warnings'] as $w) {
                     $warn[] = $path . ': ' . $w;
                 }
             } catch (Throwable $ex) {
@@ -139,7 +150,7 @@ if (is_post()) {
     session_start();
     if ($ok || $skip) {
         flash('ok', 'นำเข้าแล้ว ' . $ok . ' รายการ' . ($skip ? ' · ข้าม ' . $skip . ' รายการที่เคยนำเข้าแล้ว' : '')
-            . ($src === 'pages' ? ' — หน้าที่นำเข้ายังไม่เผยแพร่ ตรวจทานในเมนูหน้าเว็บก่อน' : ''));
+            . ($isPage && input('status') !== 'published' ? ' — หน้าใหม่ยังไม่เผยแพร่ ตรวจทานในเมนูหน้าเว็บก่อน' : ''));
     }
     if ($warn) {
         flash('warn', implode("\n", array_slice($warn, 0, 15)));
@@ -156,8 +167,15 @@ $error = null;
 $list = ['items' => [], 'total' => 0, 'page' => 1, 'pages' => 1];
 $pages = [];
 try {
-    if ($src === 'pages') {
-        $pages = LegacySite::pages();
+    if ($src === 'base') {
+        $exist = LegacySite::basePaths();
+        foreach (LegacySite::BASE_MENU as $group => $items) {
+            if ($in = array_values(array_intersect(array_keys($items), $exist))) {
+                $pages[$group] = $in;
+            }
+        }
+    } elseif ($src === 'pages') {
+        $pages[''] = LegacySite::otherPaths();
     } else {
         $list = LegacySite::list($src, $q, max(1, input_int('page', 1)), 30);
     }
@@ -165,14 +183,14 @@ try {
     $error = $ex->getMessage();
 }
 $done = LegacySite::importedRefs();
-$donePages = array_column(Database::all('SELECT id, source_ref FROM pages WHERE source_ref IS NOT NULL'), 'id', 'source_ref');
+$donePages = LegacySite::importedPages();
 $files = Database::one('SELECT COUNT(*) n, COALESCE(SUM(bytes), 0) b FROM legacy_files') ?? [];
 
 admin_header('นำเข้าจากเว็บเดิม', 'legacy', 'ผู้ดูแลระบบ › นำเข้าจากเว็บเดิม');
 ?>
 <div class="head">
   <div><h1>นำเข้าจากเว็บไซต์เดิม</h1>
-    <p>ดึงข่าว กิจกรรม รางวัล ประกาศ และหน้าเนื้อหาจาก <a href="<?= e(LegacySite::siteBase()) ?>" target="_blank" rel="noopener"><?= e(LegacySite::siteBase()) ?></a>
+    <p>ดึงข้อมูลพื้นฐาน ข่าว กิจกรรม รางวัล ประกาศ เอกสารเผยแพร่ และหน้าเนื้อหาจาก <a href="<?= e(LegacySite::siteBase()) ?>" target="_blank" rel="noopener"><?= e(LegacySite::siteBase()) ?></a>
       — รูปและไฟล์แนบบนเว็บเดิมจะถูกทำสำเนาไว้ในเว็บนี้ เพราะเว็บเดิมจะถูกปิด · ลิงก์ภายนอก (Google Drive ฯลฯ) คงไว้ตามเดิม</p></div>
   <form method="post"><?= Csrf::field() ?><input type="hidden" name="act" value="refresh"><input type="hidden" name="src" value="<?= e($src) ?>"><button class="btn ghost" type="submit">ดึงรายการใหม่</button></form>
 </div>
@@ -185,12 +203,12 @@ admin_header('นำเข้าจากเว็บเดิม', 'legacy', '�
   <h2>นำเข้าทั้งหมดอัตโนมัติ</h2>
   <p class="hint" style="margin-top:0">นำเข้าทุกรายการที่ยังไม่ได้นำเข้า ทีละชุดจนครบ พร้อมทำสำเนารูปและไฟล์แนบ — ใช้เวลาหลายนาที (กิจกรรมมีกว่าพันรายการ) เปิดหน้านี้ค้างไว้จนเสร็จ หยุดแล้วกดเริ่มใหม่ได้ จะทำต่อจากที่ค้างไว้</p>
   <div class="quick" style="margin-top:0">
-    <?php foreach (LegacySite::SOURCES + ['pages' => ['label' => 'หน้าเนื้อหา (ยังไม่เผยแพร่)']] as $k => $s): ?>
-      <label class="chk" style="padding:0 10px 0 0"><input type="checkbox" name="bulk_src" value="<?= e($k) ?>" checked> <?= e($s['label']) ?></label>
+    <?php foreach ($tabs as $k => $s): ?>
+      <label class="chk" style="padding:0 10px 0 0"><input type="checkbox" name="bulk_src" value="<?= e($k) ?>" checked> <?= e($s['label'] . ($k === 'pages' ? ' (ยังไม่เผยแพร่)' : '')) ?></label>
     <?php endforeach; ?>
   </div>
   <div class="quick">
-    <label for="bulk-st" class="sr">สถานะข่าวที่นำเข้า</label>
+    <label for="bulk-st" class="sr">สถานะเมื่อนำเข้า</label>
     <select id="bulk-st" style="width:auto"><option value="published">เผยแพร่ทันที (ใช้วันที่เดิม)</option><option value="draft">เป็นฉบับร่าง</option></select>
     <button class="btn" type="button" id="bulk-go">เริ่มนำเข้าทั้งหมด</button>
     <button class="btn ghost" type="button" id="bulk-stop" hidden>หยุด</button>
@@ -202,7 +220,7 @@ admin_header('นำเข้าจากเว็บเดิม', 'legacy', '�
   </div>
 </section>
 <nav class="quick" aria-label="ชนิดข้อมูล" style="margin:0 0 16px">
-  <?php foreach (LegacySite::SOURCES + ['pages' => ['label' => 'หน้าเนื้อหา']] as $k => $s): ?>
+  <?php foreach ($tabs as $k => $s): ?>
     <a class="chip<?= $k === $src ? ' on' : '' ?>" style="display:inline-flex;align-items:center;text-decoration:none;<?= $k === $src ? 'background:var(--blue);border-color:var(--blue);color:#fff' : 'color:inherit' ?>" href="<?= e(url('admin/legacy.php', ['src' => $k])) ?>"><?= e($s['label']) ?></a>
   <?php endforeach; ?>
 </nav>
@@ -210,16 +228,24 @@ admin_header('นำเข้าจากเว็บเดิม', 'legacy', '�
 
 <div class="cols">
 <section class="tbl wide" style="display:block">
-<?php if ($src === 'pages'): ?>
-  <form method="post"><?= Csrf::field() ?><input type="hidden" name="act" value="import"><input type="hidden" name="src" value="pages">
-    <div class="ttl"><span><?= count($pages) ?> หน้า · นำเข้าเป็นหน้าเว็บ (ยังไม่เผยแพร่) ครั้งละไม่เกิน 20 หน้า</span><button class="btn sm" type="submit">นำเข้าหน้าที่เลือก</button></div>
+<?php if ($isPage): ?>
+  <form method="post" id="pages-form"><?= Csrf::field() ?><input type="hidden" name="act" value="import"><input type="hidden" name="src" value="<?= e($src) ?>">
+    <div class="ttl"><span id="pages-txt" role="status" aria-live="polite"><?= array_sum(array_map('count', $pages)) ?> หน้า · นำเข้าเป็นหน้าเว็บ พร้อมรูปภาพและเอกสาร</span>
+      <span class="acts-cell">
+        <label for="pst" class="sr">สถานะเมื่อนำเข้า</label>
+        <select id="pst" name="status" style="width:auto;min-height:36px"><option value="draft">หน้าใหม่ยังไม่เผยแพร่</option><option value="published">เผยแพร่ทันที</option></select>
+        <button class="btn sm" type="submit">นำเข้าหน้าที่เลือก</button></span></div>
+    <label class="chk" style="padding:10px 16px"><input type="checkbox" name="overwrite" value="1"> ดึงใหม่ทับเนื้อหาของหน้าที่นำเข้าแล้ว (ข้อความที่แก้ไว้ในหน้านั้นจะหายไป)</label>
     <div class="tw"><table>
       <thead><tr><th style="width:48px"><input type="checkbox" data-all aria-label="เลือกทั้งหมด"></th><th>หน้า</th><th>สถานะ</th></tr></thead>
       <tbody>
-      <?php foreach ($pages as $path): $pid = $donePages['page:' . $path] ?? null; ?>
-        <tr class="row"><td><input type="checkbox" name="paths[]" value="<?= e($path) ?>" <?= $pid ? 'disabled' : '' ?> aria-label="เลือก <?= e($path) ?>"></td>
-          <td><b><?= e(LegacySite::pageLabel($path)) ?></b> <a class="small" href="<?= e(LegacySite::siteBase() . $path) ?>" target="_blank" rel="noopener"><?= e($path) ?></a></td>
-          <td><?= $pid ? '<a class="pill ok" href="' . e(url('admin/pages.php', ['act' => 'edit', 'id' => $pid])) . '">นำเข้าแล้ว</a>' : '<span class="pill mute">ยังไม่นำเข้า</span>' ?></td></tr>
+      <?php foreach ($pages as $group => $paths): ?>
+        <?php if ($group !== ''): ?><tr><th colspan="3" scope="colgroup" style="text-align:left"><?= e($group) ?></th></tr><?php endif; ?>
+        <?php foreach ($paths as $path): $pid = $donePages[$path] ?? null; ?>
+        <tr class="row"><td><input type="checkbox" name="paths[]" value="<?= e($path) ?>" <?= $pid ? 'data-done disabled' : '' ?> aria-label="เลือก <?= e(LegacySite::pageLabel($path)) ?>"></td>
+          <td><b><?= e(LegacySite::pageLabel($path)) ?></b> <a class="small" href="<?= e(LegacySite::siteBase() . $path) ?>" target="_blank" rel="noopener"><?= e($path) ?></a><div class="small" data-note style="white-space:pre-line;color:var(--mute)"></div></td>
+          <td data-st><?= $pid ? '<a class="pill ok" href="' . e(url('admin/pages.php', ['act' => 'edit', 'id' => $pid])) . '">นำเข้าแล้ว</a>' : '<span class="pill mute">ยังไม่นำเข้า</span>' ?></td></tr>
+        <?php endforeach; ?>
       <?php endforeach; ?>
       </tbody>
     </table></div>
@@ -265,7 +291,8 @@ admin_header('นำเข้าจากเว็บเดิม', 'legacy', '�
     <ul class="small" style="margin:0;padding-left:18px;line-height:1.8">
       <li>นำเข้าที่นี่ = คัดลอกตามต้นฉบับ (ไม่ผ่าน AI) เร็วและเหมาะกับข้อมูลจำนวนมาก</li>
       <li>ถ้าต้องการให้ AI เรียบเรียงใหม่ ให้เปิดข่าว/หน้าเว็บ แล้วใช้ <b>ผู้ช่วย AI › ดึงข้อมูลจากเว็บไซต์เดิม</b></li>
-      <li>รายการที่นำเข้าแล้วจะไม่ถูกนำเข้าซ้ำ</li>
+      <li><b>ข้อมูลพื้นฐาน</b> เรียงตามเมนูเว็บเดิม — ประวัติ วิสัยทัศน์ โครงสร้าง ผู้บริหาร และติดต่อ จะเติมลงในหน้าหลักของเว็บนี้ที่ยังว่างอยู่ หน้าอื่นจะสร้างเป็นหน้าใหม่</li>
+      <li>รายการที่นำเข้าแล้วจะไม่ถูกนำเข้าซ้ำ เว้นแต่เลือก “ดึงใหม่ทับ” ในแท็บหน้าเว็บ</li>
       <li>รูปหน้าปก, PDF และเอกสารบนเว็บเดิมจะถูกเก็บไว้ใน <code>uploads/legacy/</code></li>
     </ul>
   </section>
@@ -286,7 +313,7 @@ admin_header('นำเข้าจากเว็บเดิม', 'legacy', '�
   var go = document.getElementById('bulk-go'), stop = document.getElementById('bulk-stop');
   var bar = document.getElementById('bulk-bar'), txt = document.getElementById('bulk-txt'), log = document.getElementById('bulk-log');
   var csrf = <?= json_encode(Csrf::token()) ?>, endpoint = <?= json_encode(url('admin/legacy.php')) ?>;
-  var labels = <?= json_encode(array_map(fn($s) => $s['label'], LegacySite::SOURCES) + ['pages' => 'หน้าเนื้อหา'], JSON_UNESCAPED_UNICODE) ?>;
+  var labels = <?= json_encode(array_map(fn($s) => $s['label'], $tabs), JSON_UNESCAPED_UNICODE) ?>;
   var running = false, imported = 0;
   window.addEventListener('beforeunload', function (e) { if (running) { e.preventDefault(); e.returnValue = ''; } });
   stop.addEventListener('click', function () { running = false; txt.textContent += ' — กำลังหยุดหลังชุดนี้…'; });
@@ -317,7 +344,8 @@ admin_header('นำเข้าจากเว็บเดิม', 'legacy', '�
         var left = d.remaining, total = d.total || 1;
         bar.style.width = Math.round((total - left) / total * 100) + '%';
         txt.textContent = labels[srcs[i]] + ': เหลือ ' + left + ' จาก ' + d.total + ' รายการ (' + (i + 1) + '/' + srcs.length + ')';
-        if (left > 0 && (d.done > 0 || d.failed.length > 0)) next(srcs, i, skip);
+        if (d.partial) txt.textContent += ' · ' + d.partial;
+        if (left > 0 && (d.done > 0 || d.failed.length > 0 || d.partial)) next(srcs, i, skip);
         else next(srcs, i + 1, []);
       })
       .catch(function (e) {
@@ -325,6 +353,53 @@ admin_header('นำเข้าจากเว็บเดิม', 'legacy', '�
         setTimeout(function () { next(srcs, i, skip); }, 5000);
       });
   }
+})();
+/* แท็บหน้าเว็บ: นำเข้าทีละหน้า แสดงผลในแถวนั้นทันที (หน้าเอกสารมีไฟล์มาก จะทำเป็นรอบจนครบ) */
+(function () {
+  var f = document.getElementById('pages-form');
+  if (!f) return;
+  var ow = f.elements.overwrite, btn = f.querySelector('button[type=submit]'), txt = document.getElementById('pages-txt'), busy = false;
+  var names = { added: 'นำเข้าแล้ว', filled: 'นำเข้าแล้ว', updated: 'ดึงใหม่แล้ว', skipped: 'นำเข้าแล้ว' };
+  function lock() { f.querySelectorAll('[data-done]').forEach(function (c) { c.disabled = !ow.checked; if (!ow.checked) c.checked = false; }); }
+  ow.addEventListener('change', lock); lock();
+  window.addEventListener('beforeunload', function (e) { if (busy) { e.preventDefault(); e.returnValue = ''; } });
+  function pill(td, cls, text, href) {
+    var el = document.createElement(href ? 'a' : 'span');
+    el.className = 'pill ' + cls; el.textContent = text; if (href) el.href = href;
+    td.textContent = ''; td.appendChild(el);
+  }
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (busy) return;
+    var list = [].slice.call(f.querySelectorAll('input[name="paths[]"]:checked:not(:disabled)'));
+    if (!list.length) { txt.textContent = 'กรุณาเลือกหน้าที่ต้องการนำเข้า'; return; }
+    if (ow.checked && list.some(function (c) { return c.hasAttribute('data-done'); }) && !confirm('แทนที่เนื้อหาของหน้าที่นำเข้าแล้วด้วยข้อมูลจากเว็บเดิม? ข้อความที่แก้ไว้จะหายไป')) return;
+    busy = true; btn.disabled = true;
+    var ok = 0, bad = 0, opts = { status: f.elements.status.value, overwrite: ow.checked ? '1' : '' };
+    (function run(i) {
+      if (i >= list.length) {
+        busy = false; btn.disabled = false;
+        txt.textContent = 'เสร็จแล้ว — นำเข้า ' + ok + ' หน้า' + (bad ? ' · ไม่สำเร็จ ' + bad + ' หน้า' : '');
+        return;
+      }
+      var c = list[i], tr = c.closest('tr'), st = tr.querySelector('[data-st]'), note = tr.querySelector('[data-note]');
+      txt.textContent = 'กำลังนำเข้า ' + (i + 1) + '/' + list.length + '…';
+      pill(st, 'mute', 'กำลังดึง…');
+      var fd = new FormData();
+      fd.append('_csrf', f.elements._csrf.value); fd.append('act', 'import_page'); fd.append('src', f.elements.src.value);
+      fd.append('path', c.value); fd.append('status', opts.status); fd.append('overwrite', opts.overwrite);
+      fetch(f.getAttribute('action') || location.href, { method: 'POST', body: fd, credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d.ok) throw new Error(d.error || 'เกิดข้อผิดพลาด');
+          if (d.status === 'partial') { note.textContent = 'กำลังทำสำเนาเอกสาร เหลืออีก ' + d.left + ' ไฟล์'; return run(i); }
+          ok++; pill(st, 'ok', names[d.status] || 'นำเข้าแล้ว', d.url);
+          note.textContent = d.warnings.join('\n');
+          c.checked = false; c.setAttribute('data-done', ''); lock(); run(i + 1);
+        })
+        .catch(function (err) { bad++; pill(st, 'mute', 'ไม่สำเร็จ'); note.textContent = err.message; run(i + 1); });
+    })(0);
+  });
 })();
 document.querySelectorAll('[data-all]').forEach(function (a) {
   a.addEventListener('change', function () {

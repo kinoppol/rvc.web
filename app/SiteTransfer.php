@@ -29,7 +29,7 @@ final class SiteTransfer
     private const PRIVATE_SETTINGS = ['fb_token', 'fb_last_sync', 'fb_last_result'];
 
     private const NAME_RE  = '/^(export|backup|upload)-\d{8}-\d{6}-[0-9a-f]{8}\.zip$/';
-    private const FILE_RE  = '~^uploads/(?:[A-Za-z0-9_\-][A-Za-z0-9_.\-]*/)*[A-Za-z0-9_\-][A-Za-z0-9_.\-]*\.(?:jpe?g|png|gif|webp|pdf|docx?|xlsx?|pptx?)$~i';
+    private const FILE_RE  = '~^uploads/(?:[A-Za-z0-9_\-][A-Za-z0-9_.\-]*/)*[A-Za-z0-9_\-][A-Za-z0-9_.\-]*\.(?:jpe?g|png|gif|webp|pdf|docx?|xlsx?|pptx?|zip)$~i';
     /** นามสกุลอันตรายที่ซ่อนกลางชื่อไฟล์ เช่น a.php.jpg (บางเซิร์ฟเวอร์รันเป็นสคริปต์) */
     private const DANGER_RE = '~\.(?:php\d?|phtml|phar|pl|py|cgi|sh|html?)(?:\.|$)~i';
     private const MAX_FILES = 100000;

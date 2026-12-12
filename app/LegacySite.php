@@ -32,9 +32,72 @@ final class LegacySite
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
         'application/vnd.openxmlformats-officedocument.presentationml.presentation' => 'pptx',
+        'application/zip' => 'zip',
     ];
-    private const FILE_EXT_RE = '~\.(pdf|jpe?g|png|gif|webp|docx?|xlsx?|pptx?)(\?.*)?$~i';
+    private const FILE_EXT_RE = '~\.(pdf|jpe?g|png|gif|webp|docx?|xlsx?|pptx?|zip)(\?.*)?$~i';
     private const MAX_FILE    = 30 * 1048576;
+    private const BIG_IMAGE   = 3 * 1048576;   // รูปใหญ่กว่านี้จะถูกย่อ
+    private const MAX_SIDE    = 4000;
+
+    /**
+     * หน้าข้อมูลพื้นฐานตามเมนูของเว็บเดิม: กลุ่ม => [path => [ชื่อหน้า, slug ของหน้าตั้งต้นในเว็บนี้ (ถ้ามี)]]
+     */
+    public const BASE_MENU = [
+        'ข้อมูลพื้นฐาน' => [
+            '/base/rvc'     => ['ประวัติวิทยาลัย', 'history'],
+            '/base/vision'  => ['วิสัยทัศน์ พันธกิจ', 'vision'],
+            '/base/contact' => ['ข้อมูลการติดต่อ', 'contact'],
+        ],
+        'การบริหาร' => [
+            '/base/chart1'        => ['ผู้บริหารระดับสูง', null],
+            '/base/chart2'        => ['คณะกรรมการวิทยาลัย', null],
+            '/base/chart3'        => ['คณะกรรมการบริหารสถานศึกษา', null],
+            '/base/administrator' => ['ผู้บริหารสถานศึกษา', 'executives'],
+            '/base/org_chart'     => ['โครงสร้างการบริหาร', 'structure'],
+            '/base/org_chart2'    => ['แผนภูมิการบริหาร', null],
+        ],
+        'หน้าที่/กฎหมาย' => [
+            '/base/responsibility' => ['อำนาจหน้าที่', null],
+            '/base/law'            => ['กฎหมายที่เกี่ยวข้อง', null],
+        ],
+        'สารสนเทศ/ข้อร้องเรียน เสนอแนะ' => [
+            '/mis/mis'    => ['สารสนเทศ/ข้อร้องเรียน เสนอแนะ', null],
+            '/mis/social' => ['สื่อสังคมออนไลน์', null],
+        ],
+        'เอกสารเผยแพร่' => [
+            '/publish/job'       => ['เอกสารเผยแพร่จากงาน', null],
+            '/publish/personnel' => ['เอกสารเผยแพร่บุคลากร', null],
+        ],
+        'แผนกวิชาและหน่วยงานภายใน' => [
+            '/base/department' => ['แผนกวิชา', null],
+            '/base/job'        => ['หน่วยงานภายใน', null],
+        ],
+        'ข้อมูลพื้นฐาน 9 ประเภท' => [
+            '/base9/general'    => ['ข้อมูลพื้นฐาน', null],
+            '/base9/personnel'  => ['ข้อมูลบุคลากร', null],
+            '/base9/student'    => ['ข้อมูลนักเรียนนักศึกษา', null],
+            '/base9/curriculum' => ['ข้อมูลหลักสูตรการเรียนการสอน', null],
+            '/base9/budget'     => ['ข้อมูลงบประมาณ', null],
+            '/base9/duration'   => ['ข้อมูลครุภัณฑ์', null],
+            '/base9/building'   => ['ข้อมูลอาคารสถานที่', null],
+            '/base9/company'    => ['ข้อมูลสถานประกอบการ', null],
+            '/base9/economy'    => ['ข้อมูลเศรษฐกิจและสังคม', null],
+        ],
+        'นักเรียน นักศึกษา' => [
+            '/student/manual'  => ['คู่มือนักเรียน นักศึกษา', null],
+            '/student/service' => ['การให้บริการนักเรียน นักศึกษา', null],
+            '/student/uniform' => ['การแต่งกาย', null],
+        ],
+    ];
+
+    /** กลุ่มที่แสดงในแถบข้าง "เกี่ยวกับวิทยาลัย" ของหน้าเว็บ */
+    private const SIDEBAR_GROUPS = ['ข้อมูลพื้นฐาน', 'การบริหาร', 'หน้าที่/กฎหมาย', 'สารสนเทศ/ข้อร้องเรียน เสนอแนะ', 'เอกสารเผยแพร่'];
+
+    /** หน้าเอกสารเผยแพร่ (ข้อมูลจาก API publish): path => [หัวข้อ => publish_type] */
+    private const PUBLISH = [
+        '/publish/job'       => ['เอกสารเผยแพร่จากงาน' => 0, 'งบทดลอง' => 2],
+        '/publish/personnel' => ['ผลงานบุคลากร' => 1],
+    ];
 
     /* ------------------------------ ค่าตั้ง ------------------------------ */
 
@@ -329,6 +392,9 @@ final class LegacySite
         if (str_starts_with($mime, 'image/') && @getimagesizefromstring($r['body']) === false) {
             throw new RuntimeException('ไฟล์รูปภาพเสีย');
         }
+        if ($ext === 'jpg' || $ext === 'png') {
+            $r['body'] = self::shrinkImage($r['body'], $ext);
+        }
         $sub = 'uploads/legacy/' . date('Y/m');
         $dir = BASE_PATH . '/' . $sub;
         if (!is_dir($dir) && !@mkdir($dir, 0775, true)) {
@@ -342,6 +408,35 @@ final class LegacySite
                        ON DUPLICATE KEY UPDATE path = VALUES(path), mime = VALUES(mime), bytes = VALUES(bytes)',
             [$hash, mb_substr($url, 0, 1000), $path, $mime, strlen($r['body'])]);
         return $path;
+    }
+
+    /** ย่อรูปที่ไฟล์ใหญ่มาก (เช่น แผนภูมิ 13,000 px) — ถ้าหน่วยความจำไม่พอหรือไม่มี GD จะใช้ไฟล์เดิม */
+    private static function shrinkImage(string $body, string $ext): string
+    {
+        $size = strlen($body) > self::BIG_IMAGE && function_exists('imagecreatefromstring') ? @getimagesizefromstring($body) : false;
+        if (!$size || max($size[0], $size[1]) <= self::MAX_SIDE) {
+            return $body;
+        }
+        $k    = self::MAX_SIDE / max($size[0], $size[1]);
+        $w    = max(1, (int) round($size[0] * $k));
+        $h    = max(1, (int) round($size[1] * $k));
+        $need = memory_get_usage() + (int) (($size[0] * $size[1] + $w * $h) * 5) + 16 * 1048576;
+        $limit = ini_parse_quantity((string) ini_get('memory_limit'));
+        if ($limit > 0 && $need > $limit && @ini_set('memory_limit', (string) $need) === false) {
+            return $body;
+        }
+        $im = @imagecreatefromstring($body);
+        if (!$im) {
+            return $body;
+        }
+        $to = imagecreatetruecolor($w, $h);
+        imagealphablending($to, false);
+        imagesavealpha($to, true);
+        imagecopyresampled($to, $im, 0, 0, 0, 0, $w, $h, $size[0], $size[1]);
+        ob_start();
+        $ok  = $ext === 'png' ? imagepng($to, null, 7) : imagejpeg($to, null, 85);
+        $new = (string) ob_get_clean();
+        return $ok && $new !== '' && strlen($new) < strlen($body) ? $new : $body;
     }
 
     /* ------------------------------ หน้าเนื้อหาคงที่ (อยู่ใน JavaScript ของเว็บเดิม) ------------------------------ */
@@ -394,7 +489,7 @@ final class LegacySite
     {
         $out = [];
         foreach (self::nuxt()['routes'] as $path => $ids) {
-            if ($path === '/' || str_contains($path, ':') || preg_match('~^/(adminnn|auth|admin)|_save$|-save$|_store$|^/(news|activity|award)$~', $path)) {
+            if ($path === '/' || str_contains($path, ':') || preg_match('~^/(adminnn|auth|admin)|_save$|-save$|_store$|^/(news|activity|award|purchase|recrutement|qa|v_job)$~', $path)) {
                 continue;
             }
             $out[] = $path;
@@ -404,81 +499,305 @@ final class LegacySite
     }
 
     /**
-     * ข้อความของหน้าเนื้อหาคงที่ — อ่านจากข้อความในเทมเพลต Vue ที่คอมไพล์แล้ว
-     * @return array{title:string, text:string, url:string, warnings:list<string>}
+     * เนื้อหาของหน้าคงที่ พร้อมทำสำเนารูปและไฟล์ — หน้าเอกสารเผยแพร่อ่านจาก API
+     * @return array{title:string, text:string, url:string, warnings:list<string>, map:string}
      */
     public static function page(string $path): array
     {
-        $nx = self::nuxt();
-        if (!isset($nx['routes'][$path])) {
-            throw new RuntimeException('ไม่พบหน้า ' . $path . ' ในเว็บเดิม');
-        }
-        $lines = [];
-        $heads = [];
-        $title = '';
-        foreach ($nx['routes'][$path] as $cid) {
-            if (!isset($nx['chunks'][$cid])) {
-                continue;
+        $label = self::pageLabel($path);
+        $label = $label === $path ? '' : $label;
+        $map   = '';
+        if (isset(self::PUBLISH[$path])) {
+            $title = $label;
+            $text  = self::publishText($path);
+        } else {
+            $nx = self::nuxt();
+            if (!isset($nx['routes'][$path])) {
+                throw new RuntimeException('ไม่พบหน้า ' . $path . ' ในเว็บเดิม');
             }
-            $js = self::cached($nx['assets'] . $nx['chunks'][$cid] . '.js', 86400);
-            if (!str_contains($js, '_v(')) {
-                continue;   // chunk ส่วนประกอบ (เช่น CSS/คอมโพเนนต์กลาง)
-            }
-            // หัวข้อ: n("h2",…,[t._v("…")])
-            if (preg_match_all('~\w\("(h[1-3])"(?:,\{[^\[]{0,300}?\})?,\[\w+\._v\("((?:[^"\\\\]|\\\\.)*)"\)~u', $js, $hm, PREG_SET_ORDER)) {
-                foreach ($hm as $h) {
-                    $heads[self::jsString($h[2])] = true;
-                }
-            }
-            // ข้อความและลิงก์ตามลำดับที่ปรากฏ
-            preg_match_all('~_v\("((?:[^"\\\\]|\\\\.)*)"\)|attrs:\{[^{}]*?href:"((?:[^"\\\\]|\\\\.)*)"~u', $js, $tm, PREG_SET_ORDER);
-            foreach ($tm as $t) {
-                if (($t[2] ?? '') !== '') {
-                    $href = self::jsString($t[2]);
-                    if (preg_match('~^https?://~i', $href)) {
-                        $lines[] = '- ' . $href;
-                    } elseif (str_starts_with($href, '/') && preg_match(self::FILE_EXT_RE, $href)) {
-                        $lines[] = '- ' . self::siteBase() . $href;
-                    }
+            $head = '';
+            $text = '';
+            foreach ($nx['routes'][$path] as $cid) {
+                if (!isset($nx['chunks'][$cid])) {
                     continue;
                 }
-                $s = trim(preg_replace('/\s+/u', ' ', self::jsString($t[1])) ?? '');
-                if ($s === '' || !preg_match('/\p{L}|\d/u', $s)) {
-                    continue;
+                $js = self::cached($nx['assets'] . $nx['chunks'][$cid] . '.js', 86400);
+                if (!str_contains($js, '_self._c')) {
+                    continue;   // chunk ส่วนประกอบ (เช่น CSS/คอมโพเนนต์กลาง)
                 }
-                if (isset($heads[$s])) {
-                    $title = $title ?: $s;
-                    $lines[] = "\n## " . $s;
-                } else {
-                    $lines[] = $s;
-                }
+                $r    = LegacyPage::read($js, self::siteBase(), $nx['assets']);
+                $head = $head ?: $r['head'];
+                $map  = $map ?: $r['map'];
+                $text = trim($text . "\n\n" . $r['text']);
+            }
+            $h1    = preg_match('~^## (.+)$~m', $text, $m) ? trim(preg_replace('~\[([^\]]+)\]\([^)]+\)~u', '$1', $m[1]) ?? '') : '';
+            $title = $label ?: ($h1 ?: ($head ?: $path));
+            // บรรทัดแรกที่ซ้ำกับชื่อหน้า — หน้าเว็บแสดงชื่อหน้าอยู่แล้ว
+            [$first, $rest] = explode("\n", $text, 2) + ['', ''];
+            if (in_array(preg_replace('/^## /', '', $first), array_filter([$title, $head, $label]), true)
+                || ($label !== '' && $first === '## ' . $h1 && trim($rest) === '')) {
+                $text = trim($rest);
             }
         }
-        if (!$lines) {
-            throw new RuntimeException('หน้านี้ไม่มีข้อความ (อาจเป็นรูปภาพหรือดึงข้อมูลจากระบบอื่น)');
+        if ($text === '') {
+            throw new RuntimeException('หน้านี้มีแต่ชื่อหน้า ไม่มีเนื้อหาในเว็บเดิม');
         }
-        // รวมบรรทัดสั้นที่ต่อกันเป็นย่อหน้า, คั่นด้วยบรรทัดว่างเมื่อขึ้นหัวข้อใหม่
-        $text = preg_replace("/\n{3,}/", "\n\n", trim(implode("\n", $lines))) ?? '';
-        $text = preg_replace('/^(## .+)\n(?!\n)/mu', "$1\n", $text) ?? $text;
         $warn = [];
-        $res  = self::mirrorLinks($text, $warn);
-        return ['title' => $title ?: self::pageLabel($path), 'text' => $res['text'], 'url' => self::siteBase() . $path, 'warnings' => $warn];
+        $text = preg_replace_callback('~^!\[[^\]]*\]\((\S+)\)$~mu', function ($m) use (&$warn, $title) {
+            try {
+                return '![' . strtr($title, '[]', '()') . '](' . self::mirrorFile($m[1], true) . ')';
+            } catch (Throwable $ex) {
+                $warn[] = 'รูปภาพ ' . $m[1] . ' — ' . $ex->getMessage();
+                return '';
+            }
+        }, $text) ?? $text;
+        $text = self::mirrorLinks($text, $warn)['text'];
+        $left = array_filter(explode("\n", $text), fn($l) => trim($l) !== '' && !(preg_match('~^- \[[^\]]+\]\((\S+)\)$~u', $l, $m) && self::isLegacyUrl($m[1])));
+        if (!$left) {   // เหลือแต่ลิงก์ไฟล์ที่ทำสำเนาไม่ได้
+            throw new RuntimeException('ไฟล์ของหน้านี้ดาวน์โหลดจากเว็บเดิมไม่ได้แล้ว — ' . implode(' · ', $warn));
+        }
+        $text = preg_replace(['/^เว็บไซต์:\s*$/mu', "/\n{3,}/"], ['', "\n\n"], $text) ?? $text;
+        return ['title' => $title, 'text' => trim($text), 'url' => self::siteBase() . $path, 'warnings' => $warn, 'map' => $map];
     }
 
     public static function pageLabel(string $path): string
     {
-        return [
-            '/base/vision' => 'ปรัชญา วิสัยทัศน์ พันธกิจ', '/base/rvc' => 'ประวัติวิทยาลัย', '/base/contact' => 'ติดต่อเรา',
-            '/base/administrator' => 'ผู้บริหาร', '/base/department' => 'แผนกวิชา', '/base/law' => 'กฎหมายที่เกี่ยวข้อง',
-            '/base/responsibility' => 'อำนาจหน้าที่', '/base/org_chart' => 'โครงสร้างการบริหาร', '/base/parent' => 'สำหรับผู้ปกครอง',
-            '/base/college_board' => 'คณะกรรมการสถานศึกษา', '/base/administrator_board' => 'คณะผู้บริหาร',
+        foreach (self::BASE_MENU as $items) {
+            if (isset($items[$path])) {
+                return $items[$path][0];
+            }
+        }
+        return ['/base/parent' => 'สำหรับผู้ปกครอง', '/base/college_board' => 'คณะกรรมการวิทยาลัย', '/base/administrator_board' => 'คณะกรรมการบริหารสถานศึกษา',
+            '/base/administrator_chart' => 'ทำเนียบผู้บริหารสถานศึกษา', '/base/ita_detail' => 'ITA ดัชนี/ตัวชี้วัด และที่อยู่ข้อมูล', '/student/form' => 'แบบฟอร์มสำหรับนักเรียน นักศึกษา',
+            '/curriculum/grade-2' => 'หลักสูตรระดับ ปวช.', '/curriculum/grade-3' => 'หลักสูตรระดับ ปวส.', '/curriculum/grade-4' => 'หลักสูตรระดับปริญญาตรี',
         ][$path] ?? $path;
     }
 
-    private static function jsString(string $s): string
+    /* ------------------------------ เอกสารเผยแพร่ ------------------------------ */
+
+    /** @return list<array{type:int, title:string, by:string, date:?string, file:string, link:string}> */
+    private static function publishRows(string $path): array
     {
-        $d = json_decode('"' . $s . '"');
-        return is_string($d) ? $d : stripcslashes($s);
+        $out  = [];
+        $rows = self::api('publish?status=1');
+        foreach (array_is_list($rows) ? $rows : [] as $r) {
+            $type = (int) ($r['publish_type'] ?? -1);
+            if (!in_array($type, self::PUBLISH[$path], true)) {
+                continue;
+            }
+            $file  = self::absUrl((string) ($r['attach'] ?? ''));
+            $link  = trim((string) ($r['url'] ?? ''));
+            $ts    = !empty($r['dt']) ? strtotime((string) $r['dt']) : false;
+            $out[] = [
+                'type'  => $type,
+                'title' => strtr(trim(preg_replace('/\s+/u', ' ', (string) ($r['title'] ?? '')) ?? ''), '[]', '()') ?: 'เอกสาร',
+                'by'    => trim((string) ($r['name'] ?? '')),
+                'date'  => $ts ? date('Y-m-d H:i:s', $ts) : null,
+                'file'  => preg_match(self::FILE_EXT_RE, $file) ? $file : '',
+                'link'  => preg_match('~^https?://~i', $link) ? $link : '',
+            ];
+        }
+        usort($out, fn($a, $b) => strcmp((string) $b['date'], (string) $a['date']));
+        return $out;
+    }
+
+    private static function publishText(string $path): string
+    {
+        $rows  = self::publishRows($path);
+        $parts = [];
+        foreach (self::PUBLISH[$path] as $head => $type) {
+            $lines = [];
+            foreach ($rows as $r) {
+                if ($r['type'] !== $type) {
+                    continue;
+                }
+                $url  = $r['file'] ?: $r['link'];
+                $line = '- ' . ($url !== '' ? '[' . $r['title'] . '](' . $url . ')' : $r['title']);
+                $meta = array_filter([$r['by'], $r['date'] ? thai_date($r['date']) : '']);
+                $line .= $meta ? ' — ' . implode(' · ', $meta) : '';
+                if ($r['file'] !== '' && $r['link'] !== '') {
+                    $line .= ' · [รายละเอียด](' . $r['link'] . ')';
+                }
+                $lines[] = $line;
+            }
+            if ($lines) {
+                $parts[] = (count(self::PUBLISH[$path]) > 1 ? '## ' . $head . "\n\n" : '') . implode("\n", $lines);
+            }
+        }
+        return implode("\n\n", $parts);
+    }
+
+    /**
+     * ทำสำเนาไฟล์ของหน้าเอกสารเผยแพร่ล่วงหน้า ภายในเวลาที่กำหนด (ไฟล์มีหลายสิบไฟล์ ทำครั้งเดียวอาจหมดเวลา)
+     * @return int จำนวนไฟล์ที่ยังไม่ได้ลอง — 0 = พร้อมสร้างหน้า
+     */
+    private static function prefetch(string $path, int $seconds): int
+    {
+        if (!isset(self::PUBLISH[$path])) {
+            return 0;
+        }
+        $have = array_flip(array_column(Database::all('SELECT src_hash FROM legacy_files'), 'src_hash'));
+        $todo = array_values(array_filter(array_column(self::publishRows($path), 'file'), fn($u) => $u !== '' && !isset($have[sha1($u)])));
+        $end  = time() + $seconds;
+        $fail = 0;
+        foreach ($todo as $i => $u) {
+            if (time() >= $end) {
+                return count($todo) - $i;
+            }
+            try {
+                self::mirrorFile($u);
+            } catch (Throwable) {
+                $fail++;   // page() จะลองอีกครั้งและรายงานเป็นคำเตือน
+            }
+        }
+        return 0;
+    }
+
+    /* ------------------------------ นำเข้าเป็นหน้าเว็บ ------------------------------ */
+
+    /** หน้าข้อมูลพื้นฐานทั้งหมดตามเมนูเว็บเดิม (เฉพาะที่ยังมีอยู่จริง) @return list<string> */
+    public static function basePaths(): array
+    {
+        $routes = self::nuxt()['routes'];
+        return array_values(array_filter(array_merge(...array_map('array_keys', array_values(self::BASE_MENU))), fn($p) => isset($routes[$p])));
+    }
+
+    /** หน้าเนื้อหาอื่นๆ ที่ไม่อยู่ในเมนูข้อมูลพื้นฐาน @return list<string> */
+    public static function otherPaths(): array
+    {
+        return array_values(array_diff(self::pages(), self::basePaths()));
+    }
+
+    /** หน้าตั้งต้นของเว็บนี้ที่ตรงกับหน้าเดิม */
+    private static function seedSlug(string $path): ?string
+    {
+        foreach (self::BASE_MENU as $items) {
+            if (isset($items[$path])) {
+                return $items[$path][1];
+            }
+        }
+        return null;
+    }
+
+    /** ยังเป็นข้อความตั้งต้นจากการติดตั้ง ไม่มีใครแก้ */
+    private static function isBlank(?string $body): bool
+    {
+        return trim((string) $body) === '' || (bool) preg_match('/^\[เนื้อหาหน้า [^\]]*\]\s*(แก้ไขได้จากระบบจัดการ › หน้าเว็บ)?$/u', trim((string) $body));
+    }
+
+    /** หน้าที่นำเข้าด้วยตัวนำเข้ารุ่นแรกซึ่งได้มาแต่หัวข้อ และยังไม่มีใครแก้ — ดึงใหม่ได้เลยโดยไม่ต้องถาม */
+    private static function isStub(array $page): bool
+    {
+        if ($page['created_at'] !== $page['updated_at'] || str_contains((string) $page['body'], '](')) {
+            return false;
+        }
+        $rest = preg_replace('/^(## .*|-- .* --|ดาวน์โหลด.*|\s*)$/mu', '', (string) $page['body']) ?? '';
+        return mb_strlen(trim($rest)) < 60;
+    }
+
+    /** หน้าที่นำเข้าเสร็จแล้ว [path => page id] — ไม่นับหน้าที่หน้าตั้งต้นของเว็บนี้ยังว่างอยู่ */
+    public static function importedPages(): array
+    {
+        $blank = [];
+        foreach (Database::all('SELECT slug, body FROM pages WHERE CHAR_LENGTH(COALESCE(body, "")) < 400') as $r) {
+            if (self::isBlank($r['body'])) {
+                $blank[$r['slug']] = true;
+            }
+        }
+        $out = [];
+        foreach (Database::all("SELECT id, source_ref, body, created_at, updated_at FROM pages WHERE source_ref LIKE 'page:%'") as $r) {
+            $path = substr($r['source_ref'], 5);
+            $seed = self::seedSlug($path);
+            if (($seed === null || !isset($blank[$seed])) && !self::isStub($r)) {
+                $out[$path] = (int) $r['id'];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * นำเข้าหน้าเนื้อหาหนึ่งหน้า — เติมหน้าตั้งต้นของเว็บนี้ถ้ายังว่าง มิฉะนั้นสร้างหน้าใหม่
+     * หน้าที่เคยนำเข้าแล้วจะข้าม เว้นแต่ $overwrite (แทนที่เฉพาะเนื้อหา คงชื่อหน้าและ URL เดิม)
+     * @return array{status:string, id:int, left:int, warnings:list<string>} status: added|filled|updated|skipped|partial
+     */
+    public static function importPage(string $path, bool $overwrite = false, bool $publish = false, int $seconds = 25): array
+    {
+        $ref  = 'page:' . $path;
+        $own  = Database::one('SELECT id, title, body, created_at, updated_at FROM pages WHERE source_ref = ?', [$ref]);
+        $slug = self::seedSlug($path);
+        $seed = $slug ? Database::one('SELECT id, title, body FROM pages WHERE slug = ?', [$slug]) : null;
+        $fill = $seed && self::isBlank($seed['body']);
+        if ($own && !$fill && !$overwrite && !self::isStub($own)) {
+            return ['status' => 'skipped', 'id' => (int) $own['id'], 'left' => 0, 'warnings' => []];
+        }
+        if ($left = self::prefetch($path, $seconds)) {
+            return ['status' => 'partial', 'id' => 0, 'left' => $left, 'warnings' => []];
+        }
+        $p    = self::page($path);
+        $warn = $p['warnings'];
+        if ($path === '/base/contact' && ($set = self::fillContact($p['text'], $p['map']))) {
+            $warn[] = 'เติมข้อมูลติดต่อในหน้าตั้งค่าที่ยังว่าง: ' . implode(', ', $set);
+        }
+        if ($fill) {
+            $id = (int) $seed['id'];
+            if ($own && (int) $own['id'] !== $id) {   // เคยนำเข้าเป็นหน้าแยกไว้ — ย้ายการอ้างอิงมาหน้าหลัก (ไม่ลบหน้าเดิม)
+                Database::update('pages', ['source_ref' => null], (int) $own['id']);
+                $warn[] = 'หน้า "' . $own['title'] . '" ที่เคยนำเข้าแยกไว้ยังอยู่ในเมนูหน้าเว็บ ลบได้ถ้าไม่ใช้';
+            }
+            Database::update('pages', ['body' => $p['text'], 'source_ref' => $ref], $id);
+            return ['status' => 'filled', 'id' => $id, 'left' => 0, 'warnings' => $warn];
+        }
+        if ($own) {
+            $data = ['body' => $p['text']] + (str_starts_with($own['title'], '/') ? ['title' => mb_substr($p['title'], 0, 255)] : []) + ($publish ? ['is_published' => 1] : []);
+            Database::update('pages', $data, (int) $own['id']);
+            return ['status' => 'updated', 'id' => (int) $own['id'], 'left' => 0, 'warnings' => $warn];
+        }
+        $base = slugify(preg_replace('~^/(base9?|info|curriculum)/~', '', $path) ?? $path) ?: 'page';
+        for ($new = $base, $n = 2; Database::value('SELECT id FROM pages WHERE slug = ?', [$new]); $n++) {
+            $new = $base . '-' . $n;
+        }
+        $id = Database::insert('pages', ['title' => mb_substr($p['title'], 0, 255), 'slug' => $new, 'body' => $p['text'], 'is_published' => (int) $publish, 'source_ref' => $ref]);
+        return ['status' => 'added', 'id' => $id, 'left' => 0, 'warnings' => $warn];
+    }
+
+    /** เติมที่อยู่ โทรศัพท์ อีเมล แผนที่ ในหน้าตั้งค่า เฉพาะช่องที่ยังว่าง @return list<string> ช่องที่เติม */
+    private static function fillContact(string $text, string $map): array
+    {
+        $found = ['map_embed_url' => $map];
+        if (preg_match('/^(เลขที่.+?)(?=\n\n|\nโทร|\z)/msu', $text, $m)) {
+            $found['address'] = trim($m[1]);
+        }
+        if (preg_match('/โทรศัพท์\s*:?\s*([\d][\d\- ,]+)/u', $text, $m)) {
+            $found['phone'] = trim($m[1], ' ,-');
+        }
+        if (preg_match('/[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+/', $text, $m)) {
+            $found['email'] = $m[0];
+        }
+        $set = [];
+        foreach (['address' => 'ที่อยู่', 'phone' => 'โทรศัพท์', 'email' => 'อีเมล', 'map_embed_url' => 'แผนที่'] as $k => $label) {
+            if (($found[$k] ?? '') !== '' && trim(Settings::get($k)) === '') {
+                Settings::set($k, $found[$k]);
+                $set[] = $label;
+            }
+        }
+        return $set;
+    }
+
+    /** หน้าที่นำเข้าและเผยแพร่แล้ว สำหรับแถบข้าง "เกี่ยวกับวิทยาลัย" เรียงตามเมนูเว็บเดิม @return list<array{slug:string, title:string}> */
+    public static function sidebarPages(): array
+    {
+        $refs = [];
+        foreach (self::SIDEBAR_GROUPS as $g) {
+            foreach (self::BASE_MENU[$g] as $path => $_) {
+                $refs[] = 'page:' . $path;
+            }
+        }
+        try {
+            $in = implode(',', array_fill(0, count($refs), '?'));
+            return Database::all("SELECT slug, title FROM pages WHERE is_published = 1 AND source_ref IN ($in) ORDER BY FIELD(source_ref, $in)", [...$refs, ...$refs]);
+        } catch (Throwable) {
+            return [];   // ยังไม่ได้ติดตั้ง migration นำเข้าข้อมูล
+        }
     }
 
     /* ------------------------------ ลิงก์ใดๆ ------------------------------ */

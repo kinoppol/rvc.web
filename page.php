@@ -13,6 +13,13 @@ $navMap = ['about' => 'about', 'history' => 'about', 'vision' => 'about', 'struc
     'director-message' => 'about', 'curriculum' => 'curriculum', 'contact' => 'contact'];
 $others = Database::all("SELECT slug, title FROM pages WHERE is_published = 1 AND slug IN ('about','history','vision','structure','executives','director-message') ORDER BY FIELD(slug,'about','history','vision','structure','executives','director-message')");
 
+foreach (LegacySite::sidebarPages() as $o) {   // หน้าข้อมูลพื้นฐานที่นำเข้าจากเว็บเดิม
+    if (!in_array($o['slug'], array_column($others, 'slug'), true) && $o['slug'] !== 'contact') {
+        $others[] = $o;
+        $navMap[$o['slug']] ??= 'about';
+    }
+}
+
 $pageTitle  = $p['title'];
 $nav        = $navMap[$p['slug']] ?? '';
 $popupWhere = 'site';
@@ -31,7 +38,7 @@ require BASE_PATH . '/app/views/header.php';
         <figcaption><?php if ($dn !== ''): ?><b><?= e($dn) ?></b><br><?php endif; ?>ผู้อำนวยการ<?= e(Settings::get('site_name')) ?></figcaption>
       </figure>
     <?php endif; ?>
-    <div class="prose"><?= text_to_html((string) $p['body']) ?></div>
+    <div class="prose page-body pg-<?= e($p['slug']) ?>"><?= text_to_html((string) $p['body']) ?></div>
     <?php if ($p['slug'] === 'contact'): ?>
       <div class="box" style="margin-top:24px"><h3><?= e(Settings::get('site_name')) ?></h3>
         <p style="margin:0;line-height:1.9;color:var(--mute)"><?= nl2br(e(Settings::get('address', '[ที่อยู่วิทยาลัย]')), false) ?>
