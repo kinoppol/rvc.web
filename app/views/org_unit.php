@@ -3,8 +3,9 @@
 ?>
 <section class="unit-sec" id="staff" style="--hue:<?= e($g['color']) ?>">
   <h2>ผังบุคลากร</h2>
+  <div class="og-tree">
   <?php foreach ($staff as $s): ?>
-    <?php if (count($staff) > 1): ?><h3 class="og-sub"><?= e($s['name']) ?></h3><?php endif; ?>
+    <?php if (count($staff) > 1 || count(reset($s['groups'])) > 1): /* ไม่มีหัวหน้าคนเดียว — ใช้ชื่อหน่วยงานเป็นจุดเริ่มของสาย */ ?><h3 class="og-sub"><?= e($s['name']) ?></h3><?php endif; ?>
     <?php foreach ($s['groups'] as $role => $list): ?>
       <h4 class="og-role"><?= e((string) $role) ?><span><?= count($list) ?></span></h4>
       <div class="og-cards">
@@ -12,5 +13,6 @@
       </div>
     <?php endforeach; ?>
   <?php endforeach; ?>
+  </div>
   <p class="og-src">ข้อมูลจาก<a href="<?= e(OrgChart::link($staff[0]['code'])) ?>" target="_blank" rel="noopener">ระบบ RMS ของวิทยาลัย</a></p>
 </section>

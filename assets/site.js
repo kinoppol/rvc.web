@@ -518,4 +518,33 @@
         .catch(function () { /* ไม่เป็นไร รอบหน้าค่อยลองใหม่ */ });
     }, 1500);
   })();
+  /* ---------- ผังบุคลากร: เส้นสายการบังคับบัญชา ---------- */
+  // แกนกลางลากลงหลังการ์ด แล้วแตกกิ่งเหนือการ์ดทุกแถว — คำนวณจากตำแหน่งจริงเพราะจำนวนคนต่อแถวเปลี่ยนตามความกว้างจอ
+  document.querySelectorAll('.og-tree').forEach(function (tree) {
+    var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
+    svg.setAttribute('class', 'og-wires'); svg.setAttribute('aria-hidden', 'true');
+    svg.appendChild(path);
+    function draw() {
+      var box = tree.getBoundingClientRect(), mid = Math.round(box.width / 2), rows = [];
+      tree.querySelectorAll('.og-sub,.og-card').forEach(function (el) {
+        var r = el.getBoundingClientRect(), top = r.top - box.top, last = rows[rows.length - 1];
+        var n = { x: r.left - box.left + r.width / 2, node: el.classList.contains('og-sub') };
+        if (last && !n.node && !last.node && Math.abs(last.top - top) < 2) { last.xs.push(n.x); last.bottom = Math.max(last.bottom, r.bottom - box.top); }
+        else rows.push({ top: top, bottom: r.bottom - box.top, xs: [n.x], node: n.node });
+      });
+      if (rows.length < 2) { path.setAttribute('d', ''); return; }
+      var d = '', end = 0;
+      rows.slice(1).forEach(function (r) {
+        if (r.xs.length === 1) { end = r.top; return; }   // อยู่กลางพอดี แกนกลางลงถึงเอง
+        var y = end = Math.round(r.top - 14);
+        d += 'M' + r.xs[0] + ' ' + y + 'H' + r.xs[r.xs.length - 1];
+        r.xs.forEach(function (x) { d += 'M' + x + ' ' + y + 'V' + r.top; });
+      });
+      path.setAttribute('d', 'M' + mid + ' ' + rows[0].bottom + 'V' + end + d);
+    }
+    tree.appendChild(svg);
+    draw();
+    if (window.ResizeObserver) new ResizeObserver(draw).observe(tree); else window.addEventListener('resize', draw);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  });
 })();

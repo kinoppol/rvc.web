@@ -78,6 +78,18 @@ final class OrgChart
         return [];
     }
 
+    /** เรียงตามสายการบังคับบัญชา: คงลำดับจาก RMS แต่ให้เจ้าหน้าที่และลูกจ้างอยู่ท้ายสุด */
+    public static function ordered(array $members): array
+    {
+        usort($members, fn (array $a, array $b): int => self::isStaff($a) <=> self::isStaff($b));
+        return $members;
+    }
+
+    private static function isStaff(array $m): int
+    {
+        return (int) preg_match('/^(เจ้าหน้าที่|ลูกจ้าง)/u', $m['role']);
+    }
+
     /** บุคลากรของหน่วยงาน แยกตามรหัส RMS: [[code, name, count, groups => [หน้าที่ => [คน]]]] */
     public static function forUnit(array $unit): array
     {
@@ -90,7 +102,7 @@ final class OrgChart
                 continue;
             }
             $groups = [];
-            foreach ($u['members'] as $m) {
+            foreach (self::ordered($u['members']) as $m) {
                 $groups[$m['role']][] = $m;
             }
             $out[] = ['code' => (string) $c, 'name' => $u['name'], 'count' => count($u['members']), 'groups' => $groups];

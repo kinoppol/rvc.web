@@ -19,7 +19,7 @@ $hues = ['2' => '#1f5aa6', '3' => '#b0442a', '4' => '#0e7a5a', '5' => '#5b3bb0']
             <details class="og-u">
               <summary><span><?= e($u['name']) ?></span><span class="n"><?= count($u['members']) ?> คน</span></summary>
               <div class="og-l">
-                <?php foreach ($u['members'] as $m): ?><?= $person($m) ?><?php endforeach; ?>
+                <?php foreach (OrgChart::ordered($u['members']) as $m): ?><?= $person($m) ?><?php endforeach; ?>
                 <?php if (isset($orgPages[$uid])): ?><a class="og-go" href="<?= e($orgPages[$uid]) ?>">ไปหน้าหน่วยงาน →</a><?php endif; ?>
               </div>
             </details>
