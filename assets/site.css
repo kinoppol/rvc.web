@@ -351,7 +351,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .og-u[open] .n::after{transform:rotate(225deg);margin-bottom:0}
 .og-l{padding:2px 12px 10px;border-top:1px solid var(--line)}
 .og-go{display:inline-block;padding:8px 0;font-weight:600;font-size:.875rem;text-decoration:none}
-.og-src{margin:20px 0 0;color:var(--mute);font-size:.8125rem}
+.og-src{margin:20px 0 0;text-align:center;color:var(--mute);font-size:.8125rem}
 .og-src a{margin-left:.3em}
 @media (min-width:1000px){
   .og-root::after{content:"";position:absolute;left:50%;top:100%;height:28px;border-left:2px solid var(--line)}
@@ -361,13 +361,14 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 }
 @media (max-width:999px){.og-cols{grid-template-columns:repeat(2,minmax(0,1fr))}.og-root{margin-bottom:24px}}
 @media (max-width:640px){.og-cols{grid-template-columns:minmax(0,1fr)}}
-.og-sub{margin:28px 0 0;font-size:1.125rem;font-weight:600}
-.og-role{display:flex;align-items:center;gap:8px;margin:18px 0 12px;font-size:1rem;font-weight:600;color:var(--hue)}
+.og-sub{margin:28px 0 0;text-align:center;font-size:1.125rem;font-weight:600}
+.og-role{display:flex;justify-content:center;align-items:center;gap:8px;margin:18px 0 12px;font-size:1rem;font-weight:600;color:var(--hue)}
 .og-role span{font-size:.8125rem;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:0 9px}
-.og-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px}
-.og-card{border:1px solid var(--line);border-bottom:3px solid var(--hue);border-radius:4px;overflow:hidden;background:#fff}
+.og-cards{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
+.og-card{width:min(168px,calc(50% - 8px));text-align:center;border:1px solid var(--line);border-bottom:3px solid var(--hue);border-radius:4px;overflow:hidden;background:#fff}
 .og-card .og-av{width:100%;height:auto;aspect-ratio:1/1.1;border-radius:0;font-size:2.5rem}
 .og-card .c{padding:10px 12px 12px}
+.og-card b span{display:inline-block}
 .og-card b{display:block;font-size:.9375rem;font-weight:600;line-height:1.5}
 
 /* ส่วนท้าย */

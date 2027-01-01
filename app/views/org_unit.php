@@ -8,7 +8,7 @@
     <?php foreach ($s['groups'] as $role => $list): ?>
       <h4 class="og-role"><?= e((string) $role) ?><span><?= count($list) ?></span></h4>
       <div class="og-cards">
-        <?php foreach ($list as $m): ?><div class="og-card"><?= OrgChart::avatar($m) ?><div class="c"><b><?= e($m['name']) ?></b><?php if ($m['rank'] !== ''): ?><small><?= e($m['rank']) ?></small><?php endif; ?></div></div><?php endforeach; ?>
+        <?php foreach ($list as $m): ?><div class="og-card"><?= OrgChart::avatar($m) ?><div class="c"><b><span><?= str_replace(' ', '</span> <span>', e($m['name'])) ?></span></b><?php if ($m['rank'] !== ''): ?><small><?= e($m['rank']) ?></small><?php endif; ?></div></div><?php endforeach; ?>
       </div>
     <?php endforeach; ?>
   <?php endforeach; ?>
