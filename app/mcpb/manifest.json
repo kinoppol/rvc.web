@@ -1,0 +1,46 @@
+{
+  "manifest_version": "0.3",
+  "name": "rvc-web",
+  "display_name": "เว็บไซต์วิทยาลัย",
+  "version": "1.0.0",
+  "description": "จัดการข่าว หน้าเว็บ ป๊อปอัพ และภาพสไลด์ของเว็บไซต์วิทยาลัยผ่าน Claude",
+  "author": { "name": "Roi Et Vocational College" },
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.js", "${user_config.folders}"],
+      "env": {
+        "RVC_SITE_URL": "${user_config.site_url}",
+        "RVC_TOKEN": "${user_config.token}"
+      }
+    }
+  },
+  "tools_generated": true,
+  "user_config": {
+    "site_url": {
+      "type": "string",
+      "title": "ที่อยู่เว็บไซต์",
+      "description": "เช่น https://www.rvc.ac.th",
+      "required": true
+    },
+    "token": {
+      "type": "string",
+      "title": "รหัสเชื่อมต่อ",
+      "description": "สร้างที่ ระบบจัดการ › เชื่อมต่อ Claude (ขึ้นต้นด้วย rvc_)",
+      "sensitive": true,
+      "required": true
+    },
+    "folders": {
+      "type": "directory",
+      "title": "โฟลเดอร์ที่อนุญาตให้อัปโหลดไฟล์",
+      "description": "Claude อัปโหลดขึ้นเว็บไซต์ได้เฉพาะรูปและเอกสารในโฟลเดอร์เหล่านี้",
+      "multiple": true,
+      "required": true,
+      "default": ["${HOME}/Pictures"]
+    }
+  },
+  "compatibility": { "platforms": ["darwin", "win32", "linux"], "runtimes": { "node": ">=18.0.0" } }
+}

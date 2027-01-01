@@ -224,10 +224,15 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .stats .v{font-size:2.5rem;font-weight:600;color:var(--navy);line-height:1.2}
 .stats .l{color:var(--mute);font-size:.9375rem}
 
-.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
-.gallery a{position:relative;display:block;min-height:200px;background:#dfe5ee center/cover no-repeat;text-decoration:none}
+.gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 16px}
+.gallery a{display:flex;flex-direction:column;min-width:0;text-decoration:none;color:var(--navy,#0b2a55)}
 .gallery a.big{grid-column:span 2;grid-row:span 2}
-.gallery .cap{position:absolute;left:0;right:0;bottom:0;padding:28px 14px 12px;background:linear-gradient(transparent,rgba(7,29,61,.78));color:#fff;font-weight:500;font-size:.9375rem}
+.gallery .ph{display:block;aspect-ratio:3/2;background:#dfe5ee center/cover no-repeat;border-radius:4px}
+.gallery a.big .ph{flex:1 1 auto}
+.gallery .cap{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:8px;font-weight:500;font-size:.9375rem;line-height:1.6;min-height:3.2em}
+.gallery .big .cap{font-size:1.0625rem}
+.gallery a:hover .cap{text-decoration:underline}
+@media (max-width:900px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.gallery a.big{grid-row:auto}}
 
 /* หน้ารายการ / เนื้อหา */
 .page-h{background:var(--bg);border-bottom:1px solid var(--line)}
@@ -354,7 +359,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
   .arches{height:165px;order:-1;flex-basis:100%;gap:8px}
   .sec{padding:48px 0}
   .sec-h h2,.h2{font-size:1.75rem}
-  .gallery a.big{grid-column:auto;grid-row:auto}
   .quote{font-size:1.25rem}
   .stats div{padding-left:0!important;border-left:0!important}
   .unit-hero h1{font-size:1.75rem}

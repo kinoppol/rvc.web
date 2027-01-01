@@ -16,6 +16,9 @@ final class Agent
     public const MAX_ROUNDS = 4;
     private const TTL = 1800;
 
+    /** ความยาวเนื้อหาที่ส่งให้โมเดลอ่าน (MCP อ่านฉบับเต็มแล้วแบ่งส่วนเอง) */
+    private static int $bodyMax = 8000;
+
     /** เครื่องมือ: ชื่อ => [ประเภท read|write|nav, เฉพาะ admin, คำอธิบายสำหรับโมเดล] */
     public const TOOLS = [
         'site_summary'  => ['read', false, 'สรุปภาพรวมระบบ: จำนวนข่าวแต่ละสถานะ ข่าวรออนุมัติ ป๊อปอัพที่กำลังแสดง ผู้ใช้ migration ที่ค้าง · args: {}'],
@@ -247,7 +250,7 @@ final class Agent
 
             case 'get_news':
                 $n = self::findNews((int) ($a['id'] ?? 0), $me);
-                return self::newsBrief($n) + ['excerpt' => $n['excerpt'], 'body' => mb_substr((string) $n['body'], 0, 8000)];
+                return self::newsBrief($n) + ['excerpt' => $n['excerpt'], 'body' => mb_substr((string) $n['body'], 0, self::$bodyMax)];
 
             case 'list_popups':
                 return array_map(fn($r) => ['id' => (int) $r['id'], 'title' => $r['title'], 'state' => popup_state($r)[0], 'start_at' => $r['start_at'],
@@ -263,7 +266,7 @@ final class Agent
                 if (!$pg) {
                     throw new InvalidArgumentException('ไม่พบหน้าเว็บนี้');
                 }
-                return ['id' => (int) $pg['id'], 'slug' => $pg['slug'], 'title' => $pg['title'], 'published' => (bool) $pg['is_published'], 'body' => mb_substr((string) $pg['body'], 0, 8000)];
+                return ['id' => (int) $pg['id'], 'slug' => $pg['slug'], 'title' => $pg['title'], 'published' => (bool) $pg['is_published'], 'body' => mb_substr((string) $pg['body'], 0, self::$bodyMax)];
 
             case 'list_units':
                 return array_map(fn($r) => ['id' => (int) $r['id'], 'name' => $r['name'], 'kind' => $r['kind'] ?? null],
@@ -534,6 +537,8 @@ final class Agent
             if ($d['status'] === 'published') {
                 $d['published_at'] ??= date('Y-m-d H:i:s');
             }
+        } elseif (!$admin && $old['status'] === 'published' && $d) {
+            $d['status'] = 'pending';   // ผู้เขียนแก้ข่าวที่เผยแพร่แล้ว ต้องอนุมัติใหม่ เหมือนหน้า admin/news.php
         }
         return $d;
     }
@@ -592,7 +597,38 @@ final class Agent
         }
         $used[$h] = (int) $p['exp'];
         $_SESSION['agent_used'] = $used;
+        return self::perform($tool, $a, $me);
+    }
 
+    /**
+     * เรียกเครื่องมือโดยตรง (MCP) — ผู้ใช้ยืนยันในโปรแกรมฝั่งผู้ใช้แล้ว จึงไม่ต้องมีข้อเสนอที่ลงลายเซ็น
+     * ตรวจสิทธิ์และข้อมูลด้วยกติกาเดียวกับผู้ช่วยในระบบจัดการ
+     */
+    public static function call(string $tool, array $a, array $me): array
+    {
+        [$type, $adminOnly] = self::TOOLS[$tool] ?? throw new InvalidArgumentException('ไม่รู้จักเครื่องมือ');
+        if ($adminOnly && $me['role'] !== 'admin') {
+            throw new RuntimeException('เครื่องมือนี้ใช้ได้เฉพาะผู้ดูแลระบบ');
+        }
+        if ($type === 'read') {
+            $old = self::$bodyMax;
+            self::$bodyMax = PHP_INT_MAX;
+            try {
+                return self::read($tool, $a, $me);
+            } finally {
+                self::$bodyMax = $old;
+            }
+        }
+        if ($type !== 'write') {
+            throw new InvalidArgumentException('ไม่รู้จักเครื่องมือ');
+        }
+        self::describe($tool, $a, $me);
+        return self::perform($tool, $a, $me);
+    }
+
+    /** ดำเนินการจริง — ผู้เรียกต้องตรวจสิทธิ์และเรียก describe() แล้ว @return array{message:string, link:?array} */
+    private static function perform(string $tool, array $a, array $me): array
+    {
         switch ($tool) {
             case 'create_news':
                 $d = self::newsData($a, $me, null);

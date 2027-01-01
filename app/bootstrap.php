@@ -27,6 +27,7 @@ require BASE_PATH . '/app/Ai.php';
 require BASE_PATH . '/app/LegacyPage.php';
 require BASE_PATH . '/app/LegacySite.php';
 require BASE_PATH . '/app/Agent.php';
+require BASE_PATH . '/app/Mcp.php';
 require BASE_PATH . '/app/Facebook.php';
 require BASE_PATH . '/app/Drive.php';
 
@@ -48,4 +49,6 @@ set_exception_handler(function (Throwable $ex): void {
     abort(500, $debug ? $ex->getMessage() : 'ระบบขัดข้องชั่วคราว กรุณาลองใหม่อีกครั้ง');
 });
 
-Auth::startSession();
+if (!defined('NO_SESSION')) {   // mcp.php ใช้ token ไม่ใช้คุกกี้
+    Auth::startSession();
+}

@@ -86,8 +86,12 @@ final class SiteTransfer
 
     /* ------------------------------ ส่งออก ------------------------------ */
 
-    /** @param list<string> $sets — คืนชื่อไฟล์ในคลัง */
-    public static function export(array $sets, string $by, string $kind = 'export'): string
+    /**
+     * @param list<string> $sets
+     * @param bool $withFiles false = ข้อมูลในตารางเท่านั้น (สำรองก่อนนำเข้า — การนำเข้าไม่ลบไฟล์ใน uploads/)
+     * @return string ชื่อไฟล์ในคลัง
+     */
+    public static function export(array $sets, string $by, string $kind = 'export', bool $withFiles = true): string
     {
         self::needZip();
         $sets = array_values(array_intersect(array_keys(self::SETS), $sets));
@@ -119,7 +123,7 @@ final class SiteTransfer
                 $zip->addFile($file, "data/{$t}.jsonl");
                 $counts[$t] = $n;
             }
-            $files = in_array('files', $sets, true) ? self::uploadFiles() : [];
+            $files = $withFiles && in_array('files', $sets, true) ? self::uploadFiles() : [];
             foreach ($files as $rel) {
                 $zip->addFile(BASE_PATH . '/' . $rel, $rel);
                 $zip->setCompressionName($rel, ZipArchive::CM_STORE);   // รูป/PDF บีบอัดอยู่แล้ว
@@ -167,23 +171,19 @@ final class SiteTransfer
     /**
      * นำเข้า — แทนที่ข้อมูลของชุดที่เลือกทั้งหมด (ผู้ใช้: เพิ่ม/อัปเดตตามชื่อผู้ใช้ ไม่ลบบัญชีเดิม)
      * @param list<string> $sets
+     * @param bool $files false = แตกไฟล์ไว้แล้วด้วย extractStep()
      * @return array{rows: array<string, int>, files: int, skipped: int}
      */
-    public static function import(string $path, array $sets, array $me): array
+    public static function import(string $path, array $sets, array $me, bool $files = true): array
     {
         $zip = self::open($path);
         $db  = Database::pdo();
         try {
-            $man  = self::manifest($zip);
-            $sets = array_values(array_intersect($man['sets'], $sets));
-            if (!$sets) {
-                throw new RuntimeException('กรุณาเลือกข้อมูลอย่างน้อย 1 รายการ');
+            [$man, $sets] = self::importable($zip, $sets);
+            $nFiles = $skipped = 0;
+            if ($files && in_array('files', $sets, true)) {
+                ['files' => $nFiles, 'skipped' => $skipped] = self::extractFiles($zip);
             }
-            $miss = array_diff($man['migrations'], array_keys((new Migrator($db, BASE_PATH . '/migrations'))->applied()));
-            if ($miss) {
-                throw new RuntimeException('โครงสร้างฐานข้อมูลของเครื่องนี้เก่ากว่าไฟล์ที่นำเข้า — อัปเดตระบบและรัน Migrations ก่อน (ขาด ' . implode(', ', $miss) . ')');
-            }
-            [$nFiles, $skipped] = in_array('files', $sets, true) ? self::extractFiles($zip) : [0, 0];
 
             $rows = [];
             $db->exec('SET FOREIGN_KEY_CHECKS = 0');
@@ -215,6 +215,36 @@ final class SiteTransfer
                 $db->exec('SET FOREIGN_KEY_CHECKS = 1');
             }
             return ['rows' => $rows, 'files' => $nFiles, 'skipped' => $skipped];
+        } finally {
+            $zip->close();
+        }
+    }
+
+    /** ตรวจว่านำเข้าได้ @return array{0: array, 1: list<string>} [manifest, ชุดข้อมูลที่จะนำเข้า] */
+    private static function importable(ZipArchive $zip, array $sets): array
+    {
+        $man  = self::manifest($zip);
+        $sets = array_values(array_intersect($man['sets'], $sets));
+        if (!$sets) {
+            throw new RuntimeException('กรุณาเลือกข้อมูลอย่างน้อย 1 รายการ');
+        }
+        $miss = array_diff($man['migrations'], array_keys((new Migrator(Database::pdo(), BASE_PATH . '/migrations'))->applied()));
+        if ($miss) {
+            throw new RuntimeException('โครงสร้างฐานข้อมูลของเครื่องนี้เก่ากว่าไฟล์ที่นำเข้า — อัปเดตระบบและรัน Migrations ก่อน (ขาด ' . implode(', ', $miss) . ')');
+        }
+        return [$man, $sets];
+    }
+
+    /**
+     * แตกไฟล์ทีละช่วงเวลา (พร็อกซีอย่าง Cloudflare ตัดคำขอที่นานเกินราว 100 วินาที) — เรียกซ้ำด้วย next จนเป็น null
+     * @return array{files: int, skipped: int, next: ?int, total: int}
+     */
+    public static function extractStep(string $path, array $sets, int $from, int $seconds = 20): array
+    {
+        $zip = self::open($path);
+        try {
+            [, $sets] = self::importable($zip, $sets);
+            return in_array('files', $sets, true) ? self::extractFiles($zip, max(0, $from), $seconds) : ['files' => 0, 'skipped' => 0, 'next' => null, 'total' => 0];
         } finally {
             $zip->close();
         }
@@ -276,29 +306,37 @@ final class SiteTransfer
         return $n;
     }
 
-    /** แตกไฟล์ uploads/ — เขียนทับไฟล์ชื่อเดียวกัน ไม่ลบไฟล์อื่น @return array{int, int} [จำนวน, ข้าม] */
-    private static function extractFiles(ZipArchive $zip): array
+    /**
+     * แตกไฟล์ uploads/ — เขียนทับไฟล์ชื่อเดียวกัน ไม่ลบไฟล์อื่น · $seconds = 0 คือทำจนครบ
+     * @return array{files: int, skipped: int, next: ?int, total: int}
+     */
+    private static function extractFiles(ZipArchive $zip, int $from = 0, int $seconds = 0): array
     {
+        $end   = time() + $seconds;
+        $done  = 0;
         $todo  = [];
         $bytes = 0;
-        $skip  = 0;
-        for ($i = 0; $i < $zip->numFiles; $i++) {
+        $skip  = [];   // ลำดับใน zip ของไฟล์ที่ข้าม
+        for ($i = $from; $i < $zip->numFiles; $i++) {
             $s = $zip->statIndex($i);
             if (!$s || !str_starts_with($s['name'], 'uploads/') || str_ends_with($s['name'], '/')) {
                 continue;
             }
             if (!self::safeUpload($s['name'])) {
-                $skip++;
+                $skip[] = $i;
                 continue;
             }
-            $todo[$s['name']] = $s['size'];
+            $todo[$i] = [$s['name'], $s['size']];
             $bytes += $s['size'];
         }
         $free = @disk_free_space(BASE_PATH . '/uploads');
         if ($free !== false && $bytes > $free * 0.95) {
             throw new RuntimeException('พื้นที่ดิสก์ไม่พอ — ต้องการ ' . self::size($bytes) . ' เหลือ ' . self::size((int) $free));
         }
-        foreach ($todo as $name => $size) {
+        foreach ($todo as $i => [$name, $size]) {
+            if ($seconds && $done && time() >= $end) {
+                return ['files' => $done, 'skipped' => count(array_filter($skip, fn($x) => $x < $i)), 'next' => $i, 'total' => $zip->numFiles];
+            }
             $dest = BASE_PATH . '/' . $name;
             $dir  = dirname($dest);
             if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
@@ -316,8 +354,9 @@ final class SiteTransfer
                 @unlink($dest . '.tmp');
                 throw new RuntimeException('ไฟล์ ' . $name . ' ใน zip เสียหาย');
             }
+            $done++;
         }
-        return [count($todo), $skip];
+        return ['files' => $done, 'skipped' => count($skip), 'next' => null, 'total' => $zip->numFiles];
     }
 
     /* ------------------------------ ภายใน ------------------------------ */

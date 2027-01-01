@@ -1,6 +1,11 @@
 Options -Indexes
 DirectoryIndex index.php
 
+# ส่งต่อ Authorization ให้ PHP แบบ CGI/FPM (ใช้กับ mcp.php)
+<IfModule mod_setenvif.c>
+    SetEnvIf Authorization "(.+)" HTTP_AUTHORIZATION=$1
+</IfModule>
+
 # ซ่อนไฟล์ระบบ
 <IfModule mod_alias.c>
     RedirectMatch 404 "/\.git(/|$)"

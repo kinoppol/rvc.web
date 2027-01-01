@@ -34,7 +34,8 @@ $accept = function (string $tmp): string {
 
 if (is_post()) {
     $act  = input('act');
-    $ajax = in_array($act, ['chunk', 'finish'], true);
+    $ajax = in_array($act, ['chunk', 'finish', 'latest', 'import_backup', 'import_files', 'import_data'], true) || input('ajax') === '1';
+    $extra = [];
     $name = input('file');
     $path = SiteTransfer::path($name);
     $next = $self;
@@ -42,7 +43,7 @@ if (is_post()) {
     session_write_close();
     $flash = ['ok', ''];
     try {
-        if (empty($_POST['sets']) && in_array($act, ['export', 'import'], true)) {
+        if (empty($_POST['sets']) && in_array($act, ['export', 'import', 'import_backup', 'import_files', 'import_data'], true)) {
             throw new RuntimeException('กรุณาเลือกข้อมูลอย่างน้อย 1 รายการ');
         }
         switch ($act) {
@@ -50,6 +51,36 @@ if (is_post()) {
                 $f = SiteTransfer::export($sets(), $me['username']);
                 $flash[1] = 'สร้างไฟล์ส่งออกแล้ว — กดดาวน์โหลดในรายการด้านล่าง';
                 $next = url('admin/transfer.php', ['new' => $f]);
+                break;
+
+            case 'latest':   // ไฟล์ส่งออกล่าสุด — ใช้เมื่อพร็อกซีตัดการเชื่อมต่อก่อนสร้างไฟล์เสร็จ
+                $x = array_values(array_filter(SiteTransfer::files(), fn($f) => $f['kind'] === 'export'))[0]['name'] ?? '';
+                $extra = ['file' => $x];
+                $next = url('admin/transfer.php', ['new' => $x]);
+                break;
+
+            // นำเข้าเป็นช่วง: สำรอง → แตกไฟล์ (เรียกซ้ำ) → เขียนฐานข้อมูล
+            case 'import_backup':
+            case 'import_files':
+            case 'import_data':
+                if (!$path) {
+                    throw new RuntimeException('ไม่พบไฟล์');
+                }
+                if (input('confirm') !== 'IMPORT') {
+                    throw new RuntimeException('พิมพ์ IMPORT เพื่อยืนยันการนำเข้า');
+                }
+                if ($act === 'import_backup') {
+                    $extra = ['backup' => SiteTransfer::export(array_keys(SiteTransfer::SETS), $me['username'], 'backup', false)];
+                } elseif ($act === 'import_files') {
+                    $extra = ['step' => SiteTransfer::extractStep($path, $sets(), input_int('from'))];
+                } else {
+                    $r = SiteTransfer::import($path, $sets(), $me, false);
+                    log_error("นำเข้าข้อมูล {$name} โดย {$me['username']}: " . json_encode($r));
+                    session_start();
+                    flash('ok', 'นำเข้าข้อมูลเรียบร้อย ' . number_format(array_sum($r['rows'])) . ' รายการ และไฟล์ ' . number_format(input_int('files')) . ' ไฟล์'
+                        . (input_int('skipped') ? "\nข้ามไฟล์ที่ไม่ใช่รูปหรือเอกสาร " . input_int('skipped') . ' ไฟล์' : '') . "\nสำรองข้อมูลเดิมไว้ในรายการด้านล่าง");
+                    session_write_close();
+                }
                 break;
 
             case 'chunk':   // ชิ้นส่วนของไฟล์ที่อัปโหลด เรียงตาม offset
@@ -103,7 +134,7 @@ if (is_post()) {
                 if (input('confirm') !== 'IMPORT') {
                     throw new RuntimeException('พิมพ์ IMPORT เพื่อยืนยันการนำเข้า');
                 }
-                $bak = SiteTransfer::export(array_keys(SiteTransfer::SETS), $me['username'], 'backup');
+                $bak = SiteTransfer::export(array_keys(SiteTransfer::SETS), $me['username'], 'backup', false);
                 try {
                     $r = SiteTransfer::import($path, $sets(), $me);
                 } catch (Throwable $ex) {
@@ -134,7 +165,7 @@ if (is_post()) {
         $flash = ['err', $ex->getMessage()];
     }
     if ($ajax) {
-        $json(['ok' => true, 'next' => $next]);
+        $json(['ok' => true, 'next' => $next] + $extra);
     }
     session_start();
     flash(...$flash);
@@ -194,9 +225,9 @@ admin_header('ส่งออก/นำเข้าข้อมูล', 'transfe
 <?php if ($man): ?>
 <div class="head"><div><a class="back" href="<?= e($self) ?>">‹ กลับ</a><h1>ตรวจก่อนนำเข้า</h1>
   <p><?= e($man['site']) ?> · ส่งออกเมื่อ <?= e(thai_date($man['created_at'], 'time')) ?> โดย <?= e($man['by']) ?></p></div></div>
-<div class="msg warn">ข้อมูลในชุดที่เลือกบนเว็บไซต์นี้จะถูกแทนที่ทั้งหมดด้วยข้อมูลในไฟล์ ระบบจะสำรองข้อมูลปัจจุบันให้ก่อน</div>
+<div class="msg warn">ข้อมูลในชุดที่เลือกบนเว็บไซต์นี้จะถูกแทนที่ทั้งหมดด้วยข้อมูลในไฟล์ ระบบจะสำรองข้อมูลในฐานข้อมูลให้ก่อน ส่วนไฟล์เดิมใน uploads/ จะไม่ถูกลบ</div>
 <section class="card" style="max-width:640px">
-  <form method="post" data-busy="กำลังนำเข้าข้อมูล"><?= Csrf::field() ?><input type="hidden" name="act" value="import"><input type="hidden" name="file" value="<?= e($imp) ?>">
+  <form method="post" data-import><?= Csrf::field() ?><input type="hidden" name="act" value="import"><input type="hidden" name="file" value="<?= e($imp) ?>">
     <h2>เลือกข้อมูลที่จะนำเข้า</h2>
     <?php $pick($man['sets'], $man); ?>
     <label class="f" for="cf">พิมพ์ <code>IMPORT</code> เพื่อยืนยัน</label>
@@ -214,7 +245,7 @@ admin_header('ส่งออก/นำเข้าข้อมูล', 'transfe
 <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-bottom:20px">
   <section class="card">
     <h2><span class="num">1</span> ส่งออกจากเครื่องนี้</h2>
-    <form method="post" data-busy="กำลังสร้างไฟล์ส่งออก"><?= Csrf::field() ?><input type="hidden" name="act" value="export">
+    <form method="post" data-export><?= Csrf::field() ?><input type="hidden" name="act" value="export">
       <?php $pick(array_keys(SiteTransfer::SETS)); ?>
       <p class="hint">ไม่รวม API key ของผู้ช่วย AI และ token Facebook ต้องตั้งใหม่บนเครื่องปลายทาง</p>
       <button class="btn block" type="submit" <?= $hasZip ? '' : 'disabled' ?>>สร้างไฟล์ zip</button>
@@ -247,5 +278,5 @@ admin_header('ส่งออก/นำเข้าข้อมูล', 'transfe
 </section>
 <?php endif; ?>
 <?php require BASE_PATH . '/app/views/progress_dialog.php'; ?>
-<script src="<?= e(url('assets/transfer.js')) ?>?v=1" defer></script>
+<script src="<?= e(url('assets/transfer.js')) ?>?v=2" defer></script>
 <?php admin_footer();

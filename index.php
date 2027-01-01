@@ -170,7 +170,7 @@ require BASE_PATH . '/app/views/header.php';
     <div class="sec-h"><h2 class="hd">ภาพกิจกรรม</h2><a class="more" href="<?= e(url('news.php', ['cat' => 'activity'])) ?>">กิจกรรมทั้งหมด →</a></div>
     <div class="gallery">
       <?php foreach ($gallery as $i => $n): ?>
-        <a class="ph <?= $i === 0 ? 'big' : '' ?>" href="<?= e(news_url($n)) ?>" data-sk style="background-image:url(<?= e(upload_url($n['cover'])) ?>)"><span class="cap"><?= e($n['title']) ?></span></a>
+        <a class="<?= $i === 0 ? 'big' : '' ?>" href="<?= e(news_url($n)) ?>" title="<?= e($n['title']) ?>"><span class="ph" data-sk style="background-image:url(<?= e(upload_url($n['cover'])) ?>)"></span><span class="cap"><?= e($n['title']) ?></span></a>
       <?php endforeach; ?>
     </div>
   </div>

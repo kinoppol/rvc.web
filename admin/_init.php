@@ -25,6 +25,7 @@ const ADMIN_ICONS = [
     'out'  => 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11',
     'ext'  => 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
     'imp'  => 'M12 3v12M7 10l5 5 5-5M4 17v3h16v-3',
+    'link' => 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',
     'fb'   => 'M15 3h-2.5A4.5 4.5 0 0 0 8 7.5V10H5v4h3v7h4v-7h3l1-4h-4V7.5a.5.5 0 0 1 .5-.5H15z',
     'ai'   => 'M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z',
 ];
@@ -39,6 +40,7 @@ const ADMIN_MENU = [
     ['facebook', 'ข่าวจาก Facebook', 'fb', 'facebook.php', null, true],
     ['units', 'เว็บไซต์ย่อยหน่วยงาน', 'unit', 'units.php', 'โครงสร้าง', true],
     ['users', 'ผู้ใช้และสิทธิ์', 'user', 'users.php', 'ผู้ดูแลระบบ', true],
+    ['mcp', 'เชื่อมต่อ Claude', 'link', 'mcp.php', null, false],
     ['settings', 'ตั้งค่าเว็บไซต์', 'set', 'settings.php', null, true],
     ['ai', 'ผู้ช่วย AI', 'ai', 'ai.php', null, true],
     ['legacy', 'นำเข้าจากเว็บเดิม', 'imp', 'legacy.php', null, true],
