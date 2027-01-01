@@ -500,7 +500,9 @@
     function onCat() { var on = sec.querySelector('.tabs a.on'); return on ? catOf(on.href) : ''; }
     window.addEventListener('popstate', function (e) {
       var want = e.state && e.state.newsCat;
-      if (want === undefined || want === null || want !== onCat()) load(location.href, false);
+      // คลิกลิงก์ภายในหน้า (#...) ก็เกิด popstate โดยไม่มี state — เนื้อหาข่าวไม่เปลี่ยน จึงไม่ต้องโหลดหรือเลื่อนกลับไปที่ข่าว
+      if (want === undefined || want === null) { history.replaceState({ newsCat: onCat() }, '', location.href); return; }
+      if (want !== onCat()) load(location.href, false);
     });
     history.replaceState({ newsCat: onCat() }, '', location.href);
 

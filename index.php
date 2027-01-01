@@ -69,7 +69,7 @@ require BASE_PATH . '/app/views/header.php';
   </div>
   <div class="groupbar"><div class="wrap">
     <?php foreach ($groups as $key => $depts): $g = unit_group($key); ?>
-      <a class="ul" href="#depts" style="border-top-color:<?= e($g['light']) ?>"><div class="hd n"><?= e($g['label']) ?></div><div class="c"><?= count($depts) ?> แผนกวิชา</div></a>
+      <a class="ul" href="#dept-<?= e($key) ?>" style="border-top-color:<?= e($g['light']) ?>"><div class="hd n"><?= e($g['label']) ?></div><div class="c"><?= count($depts) ?> แผนกวิชา</div></a>
     <?php endforeach; ?>
   </div>
   </div>
@@ -132,7 +132,7 @@ require BASE_PATH . '/app/views/header.php';
     </div>
     <div class="depts">
       <?php foreach ($groups as $key => $depts): $g = unit_group($key); ?>
-        <div class="dept-g" style="border-top-color:<?= e($g['color']) ?>">
+        <div class="dept-g" id="dept-<?= e($key) ?>" style="border-top-color:<?= e($g['color']) ?>">
           <div class="hd gn" style="color:<?= e($g['color']) ?>"><?= e($g['label']) ?></div>
           <div style="margin-top:10px">
             <?php foreach ($depts as $d): ?><a class="ul" href="<?= e(unit_url($d)) ?>"><?= e($d['name']) ?><span aria-hidden="true">→</span></a><?php endforeach; ?>
