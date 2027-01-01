@@ -53,6 +53,6 @@ $map      = Settings::get('map_embed_url');
   </div>
 </div>
 <?php endif; ?>
-<script src="<?= e(url('assets/site.js')) ?>?v=12"></script>
+<script src="<?= e(url('assets/site.js')) ?>?v=13"></script>
 </body>
 </html>
