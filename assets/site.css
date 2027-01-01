@@ -320,6 +320,56 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .btn-unit{display:flex;justify-content:center;align-items:center;min-height:44px;margin-top:14px;border-radius:3px;color:#fff!important;font-weight:600;text-decoration:none}
 .unit-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:32px}
 
+/* ผังองค์กร (ข้อมูลจาก RMS) */
+#org-chart,#depts,#divisions{scroll-margin-top:82px}
+.og-jump{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:10px;font-weight:600;font-size:.9375rem}
+.og-av{position:relative;flex:none;display:grid;place-items:center;overflow:hidden;width:40px;height:40px;border-radius:50%;background:#e3e9f2;color:var(--mute);font-weight:600}
+.og-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.og-root{position:relative;width:min(320px,100%);margin:0 auto 56px;padding:22px 16px;display:grid;justify-items:center;text-align:center;background:#fff;border:1px solid var(--line);border-top:4px solid var(--navy);border-radius:4px}
+.og-root .og-av{width:104px;height:104px;font-size:2rem;margin-bottom:10px}
+.og-root .r{font-size:.875rem;font-weight:600;color:var(--navy)}
+.og-root b{font-size:1.25rem;font-weight:600}
+.og-root small,.og-p small,.og-card small{color:var(--mute);font-size:.8125rem;line-height:1.5}
+.og-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;align-items:start}
+.og-col{position:relative;min-width:0}
+.og-div{background:#fff;border:1px solid var(--line);border-top:4px solid var(--hue);border-radius:4px;padding:14px}
+.og-div h3{margin:0 0 8px;font-size:1.125rem;font-weight:600;color:var(--hue)}
+.og-div h3 a{color:inherit;text-decoration:none}
+.og-div h3 a:hover{text-decoration:underline}
+.og-p{display:flex;gap:10px;align-items:center;padding:7px 0}
+.og-p>div{min-width:0}
+.og-p b{display:block;font-size:.9375rem;font-weight:600;line-height:1.45}
+.og-p small{display:block}
+.og-p.lead .og-av{width:56px;height:56px;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--hue);margin:4px}
+.og-units{margin-left:12px;padding:12px 0 0 14px;border-left:2px solid var(--hue);display:grid;gap:8px}
+.og-u{background:#fff;border:1px solid var(--line);border-radius:4px;min-width:0}
+.og-u summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:8px 12px;cursor:pointer;font-size:.9375rem;font-weight:500;line-height:1.5;list-style:none}
+.og-u summary::-webkit-details-marker{display:none}
+.og-u summary:hover{color:var(--hue)}
+.og-u .n{flex:none;font-size:.8125rem;color:var(--mute)}
+.og-u .n::after{content:"";display:inline-block;width:6px;height:6px;margin:0 2px 3px 8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.og-u[open] .n::after{transform:rotate(225deg);margin-bottom:0}
+.og-l{padding:2px 12px 10px;border-top:1px solid var(--line)}
+.og-go{display:inline-block;padding:8px 0;font-weight:600;font-size:.875rem;text-decoration:none}
+.og-src{margin:20px 0 0;color:var(--mute);font-size:.8125rem}
+.og-src a{margin-left:.3em}
+@media (min-width:1000px){
+  .og-root::after{content:"";position:absolute;left:50%;top:100%;height:28px;border-left:2px solid var(--line)}
+  .og-col::before{content:"";position:absolute;left:50%;top:-28px;height:28px;border-left:2px solid var(--line)}
+  .og-col::after{content:"";position:absolute;left:-12px;right:-12px;top:-28px;border-top:2px solid var(--line)}
+  .og-col:first-child::after{left:50%}.og-col:last-child::after{right:50%}
+}
+@media (max-width:999px){.og-cols{grid-template-columns:repeat(2,minmax(0,1fr))}.og-root{margin-bottom:24px}}
+@media (max-width:640px){.og-cols{grid-template-columns:minmax(0,1fr)}}
+.og-sub{margin:28px 0 0;font-size:1.125rem;font-weight:600}
+.og-role{display:flex;align-items:center;gap:8px;margin:18px 0 12px;font-size:1rem;font-weight:600;color:var(--hue)}
+.og-role span{font-size:.8125rem;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:0 9px}
+.og-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px}
+.og-card{border:1px solid var(--line);border-bottom:3px solid var(--hue);border-radius:4px;overflow:hidden;background:#fff}
+.og-card .og-av{width:100%;height:auto;aspect-ratio:1/1.1;border-radius:0;font-size:2.5rem}
+.og-card .c{padding:10px 12px 12px}
+.og-card b{display:block;font-size:.9375rem;font-weight:600;line-height:1.5}
+
 /* ส่วนท้าย */
 .site-foot{background:var(--navy);color:var(--soft);font-size:.9375rem}
 .site-foot a{color:var(--soft)}

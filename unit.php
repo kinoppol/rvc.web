@@ -16,12 +16,17 @@ $title  = unit_title($u);
 $news   = latest_news(6, null, (int) $u['id']);
 $works  = $u['kind'] === 'division' ? Database::all("SELECT * FROM units WHERE parent_id = ? AND is_active = 1 ORDER BY sort, name", [$u['id']]) : [];
 $people = Database::all("SELECT display_name, role FROM users WHERE unit_id = ? AND is_active = 1 ORDER BY role, display_name", [$u['id']]);
+$staff  = OrgChart::forUnit($u['rms_dep'] ?? '');
 $parentLabel = $isDept ? 'แผนกวิชา' : ($u['parent_name'] ?? UNIT_KINDS[$u['kind']] ?? 'หน่วยงาน');
 $parentHref  = $u['parent_slug'] ? unit_url(['slug' => $u['parent_slug']]) : url('units.php');
 
 $sections = $isDept
     ? ['about' => 'หน้าแรกแผนก', 'news' => 'ข่าวและกิจกรรม', 'contact' => 'ติดต่อ']
     : ['about' => 'หน้าแรกหน่วยงาน'] + ($works ? ['works' => 'งานในสังกัด'] : []) + ['news' => 'ข่าวและประกาศ', 'contact' => 'ติดต่อ'];
+
+if ($staff) {
+    $sections = array_slice($sections, 0, -2, true) + ['staff' => 'บุคลากร'] + $sections;   // ก่อนข่าวและติดต่อ
+}
 
 $pageTitle  = $title;
 $metaDesc   = str_limit((string) $u['intro'], 160) ?: null;
@@ -70,6 +75,8 @@ require BASE_PATH . '/app/views/header.php';
       </div>
     </section>
     <?php endif; ?>
+
+    <?php if ($staff) { require BASE_PATH . '/app/views/org_unit.php'; } ?>
 
     <section class="unit-sec" id="news">
       <div class="h"><h2 style="margin:0">ข่าวและกิจกรรมของหน่วยงาน</h2><a href="<?= e(url('news.php', ['u' => $u['slug']])) ?>" style="font-weight:600;text-decoration:none;font-size:.9375rem">ทั้งหมด ›</a></div>

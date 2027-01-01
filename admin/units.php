@@ -44,6 +44,9 @@ if (is_post()) {
     if (Database::value("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'units' AND column_name = 'levels'")) {
         $data['levels'] = $kind === 'department' ? mb_substr(input('levels'), 0, 120) : null;
     }
+    if (Database::value("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'units' AND column_name = 'rms_dep'")) {
+        $data['rms_dep'] = mb_substr(implode(',', OrgChart::codes(input('rms_dep'))), 0, 80);
+    }
     $_SESSION['_unit_form'] = $_POST;
     $errors = [];
     if ($data['name'] === '') {
@@ -90,9 +93,9 @@ if (is_post()) {
 
 if ($act === 'new' || $old) {
     $u = $old ?? ['id' => 0, 'name' => '', 'name_en' => '', 'slug' => '', 'kind' => input('kind') ?: 'department', 'group_key' => 'biz',
-        'parent_id' => null, 'intro' => '', 'contact' => '', 'levels' => '', 'cover' => null, 'sort' => 0, 'is_active' => 1];
+        'parent_id' => null, 'intro' => '', 'contact' => '', 'levels' => '', 'rms_dep' => '', 'cover' => null, 'sort' => 0, 'is_active' => 1];
     if (!empty($_SESSION['_unit_form'])) {
-        $u = array_merge($u, array_intersect_key($_SESSION['_unit_form'], array_flip(['name', 'name_en', 'slug', 'kind', 'group_key', 'parent_id', 'intro', 'contact', 'levels', 'sort'])));
+        $u = array_merge($u, array_intersect_key($_SESSION['_unit_form'], array_flip(['name', 'name_en', 'slug', 'kind', 'group_key', 'parent_id', 'intro', 'contact', 'levels', 'rms_dep', 'sort'])));
         unset($_SESSION['_unit_form']);
     }
     admin_header($u['id'] ? 'แก้ไขหน่วยงาน' : 'เพิ่มหน่วยงาน', 'units');
@@ -125,6 +128,9 @@ if ($act === 'new' || $old) {
         <textarea id="in" name="intro"><?= e($u['intro']) ?></textarea>
         <label class="f" for="lv">ระดับที่เปิดสอน <span class="opt">(เฉพาะแผนกวิชา คั่นด้วยจุลภาค)</span></label>
         <input id="lv" name="levels" value="<?= e($u['levels'] ?? '') ?>" maxlength="120" placeholder="ปวช., ปวส.">
+        <label class="f" for="rd">รหัสหน่วยงานใน RMS <span class="opt">(สำหรับผังบุคลากร คั่นด้วยจุลภาคได้ เว้นว่าง = ไม่แสดง)</span></label>
+        <input id="rd" name="rms_dep" value="<?= e($u['rms_dep'] ?? '') ?>" maxlength="80" pattern="[0-9, ]*" placeholder="215">
+        <div class="hint">ตัวเลขหลัง people_dep_id= ในลิงก์ของหน่วยงานที่ <a href="<?= e(OrgChart::link()) ?>" target="_blank" rel="noopener">ผังองค์กร RMS</a></div>
         <label class="f" for="ct">ข้อมูลติดต่อ <span class="opt">(อาคาร ชั้น โทร อีเมล — บรรทัดละรายการ)</span></label>
         <textarea id="ct" name="contact" style="min-height:90px"><?= e($u['contact']) ?></textarea>
       </section>

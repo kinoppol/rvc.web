@@ -7,6 +7,13 @@ require __DIR__ . '/app/bootstrap.php';
 
 $groups    = departments_by_group();
 $divisions = divisions_with_works();
+$org       = OrgChart::all();
+$orgPages  = [];   // รหัส RMS => หน้าย่อยของหน่วยงาน
+foreach ($org ? array_merge(...array_values($groups), ...array_map(fn ($d) => [$d, ...$d['works']], array_values($divisions))) : [] as $row) {
+    foreach (OrgChart::codes($row['rms_dep'] ?? '') as $c) {
+        $orgPages[$c] ??= unit_url($row);
+    }
+}
 
 $pageTitle  = 'หน่วยงาน';
 $nav        = 'units';
@@ -16,8 +23,17 @@ require BASE_PATH . '/app/views/header.php';
 <div class="page-h"><div class="wrap">
   <div class="crumb"><a href="<?= e(url()) ?>">หน้าแรก</a>›<span>หน่วยงาน</span></div>
   <h1 class="hd">หน่วยงานและแผนกวิชา</h1>
+  <?php if ($org): ?><nav class="og-jump" aria-label="ไปยังส่วนของหน้า"><a href="#org-chart">ผังองค์กร</a><a href="#depts">แผนกวิชา</a><a href="#divisions">ฝ่ายและงาน</a></nav><?php endif; ?>
 </div></div>
-<section class="sec" style="padding-top:48px">
+<?php if ($org): ?>
+<section class="sec alt" id="org-chart" style="padding-top:48px">
+  <div class="wrap">
+    <div class="sec-h"><h2 class="hd">ผังองค์กร</h2></div>
+    <?php require BASE_PATH . '/app/views/org_chart.php'; ?>
+  </div>
+</section>
+<?php endif; ?>
+<section class="sec" id="depts" style="padding-top:48px">
   <div class="wrap">
     <div class="sec-h"><h2 class="hd">แผนกวิชา</h2></div>
     <div class="depts">
@@ -30,7 +46,7 @@ require BASE_PATH . '/app/views/header.php';
     </div>
   </div>
 </section>
-<section class="sec alt">
+<section class="sec alt" id="divisions">
   <div class="wrap">
     <div class="sec-h"><h2 class="hd">ฝ่ายและงาน</h2></div>
     <div class="depts">
