@@ -34,18 +34,19 @@ $menu = [
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="<?= e(url('assets/site.css')) ?>?v=31">
+<link rel="stylesheet" href="<?= e(url('assets/site.css')) ?>?v=32">
 <link rel="icon" type="image/png" href="<?= e(url('assets/seal.png')) ?>">
 </head>
 <body>
 <a class="skip" href="#main">ข้ามไปเนื้อหาหลัก</a>
 
 <div class="topbar"><div class="wrap">
-  <span><?= e(thai_date(time(), 'full')) ?></span>
+  <span class="today"><?= e(thai_date(time(), 'full')) ?></span>
   <div class="topbar-r">
+    <?php require BASE_PATH . '/app/views/lang_switch.php'; ?>
     <?php foreach ($quick as $label => $href): ?><a class="desk ul" href="<?= e($href) ?>"><?= e($label) ?></a><?php endforeach; ?>
     <span class="desk sep">|</span>
-    <span class="fs" role="group" aria-label="ขนาดตัวอักษร">
+    <span class="fs notranslate" translate="no" role="group" aria-label="ขนาดตัวอักษร">
       <button type="button" data-fs="-1" aria-label="ตัวอักษรเล็กลง">ก-</button><button type="button" data-fs="0" aria-label="ตัวอักษรปกติ">ก</button><button type="button" data-fs="1" aria-label="ตัวอักษรใหญ่ขึ้น">ก+</button>
     </span>
     <span class="sep">|</span>

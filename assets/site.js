@@ -555,4 +555,31 @@
     if (window.ResizeObserver) new ResizeObserver(draw).observe(tree); else window.addEventListener('resize', draw);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
   });
+
+  /* ---------- ปุ่มภาษา: แปลทั้งหน้าด้วย Google Translate ---------- */
+  var langs = document.querySelector('.langs');
+  if (langs) (function () {
+    var now = langs.getAttribute('data-lang-now');
+    // ลบคุกกี้ทุกระดับโดเมน เพราะสคริปต์ของ Google เขียนซ้ำไว้ที่โดเมนแม่ด้วย
+    function clear() {
+      var parts = location.hostname.split('.'), base = 'googtrans=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+      document.cookie = base;
+      for (var i = 0; i < parts.length - 1; i++) { document.cookie = base + '; domain=' + parts.slice(i).join('.'); }
+    }
+    langs.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-lang]'), to = b && b.getAttribute('data-lang');
+      if (!to || to === now) return;
+      clear();
+      if (to !== 'th') document.cookie = 'googtrans=/th/' + to + '; path=/; SameSite=Lax';
+      location.replace(location.pathname + location.search);
+    });
+    if (now === 'th') return;   // หน้าภาษาไทยไม่โหลดสคริปต์ของ Google เลย
+    var box = document.createElement('div'); box.id = 'gt-el'; document.body.appendChild(box);
+    window.googleTranslateElementInit = function () {
+      new window.google.translate.TranslateElement({ pageLanguage: 'th', includedLanguages: 'en,zh-CN,ja,ko', autoDisplay: false }, 'gt-el');
+    };
+    var sc = document.createElement('script');
+    sc.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+    document.head.appendChild(sc);
+  })();
 })();
