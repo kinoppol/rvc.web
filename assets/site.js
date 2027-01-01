@@ -113,7 +113,15 @@
     ss = { get: function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
                set: function (k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* เต็ม */ } } };
     queue = []; running = 0;
-    show = function (el, src) { el.style.backgroundImage = 'url(' + src + ')'; el.classList.add('pdf-cover'); el.removeAttribute('data-doc'); skDone(el); };
+    // ปกเอกสาร: แผ่นหน้าแรกของ PDF วางบนพื้นลายรวงผึ้ง มีขอบทองและป้าย PDF (ลวดลายอยู่ใน site.css)
+    show = function (el, src) {
+      var sheet = document.createElement('span'), tag = document.createElement('span');
+      sheet.className = 'pc-sheet'; sheet.style.backgroundImage = 'url(' + src + ')';
+      tag.className = 'pc-tag'; tag.textContent = 'PDF'; tag.setAttribute('aria-hidden', 'true');
+      el.textContent = ''; el.appendChild(sheet); el.appendChild(tag);
+      el.style.backgroundColor = '';
+      el.classList.add('pdf-cover'); el.removeAttribute('data-doc'); skDone(el);
+    };
     next = function () {
       if (running >= 2 || !queue.length) return;
       var el = queue.shift(), url = el.getAttribute('data-pdf');
