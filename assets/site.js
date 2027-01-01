@@ -329,7 +329,7 @@
     }
     function replayIntro() {
       hero.style.setProperty('--intro', '0s');
-      slides[0].querySelectorAll('.aff,.rule,h1,.lead,.cta,.arch').forEach(function (el) {
+      slides[0].querySelectorAll('.aff,.rule,h1,.lead,.cta,.hex,.hex-bg').forEach(function (el) {
         el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
       });
     }
