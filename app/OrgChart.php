@@ -7,7 +7,7 @@ declare(strict_types=1);
  * อ่านหน้าแผนผังหน้าเดียวซึ่งมีข้อมูลครบทุกหน่วยงาน แล้วเก็บผลไว้ใน storage/cache/orgchart.json
  *   - ดึงใหม่ทุก TTL วินาที ถ้าดึงไม่สำเร็จจะใช้ข้อมูลเดิมไปก่อน และเว้น RETRY วินาทีก่อนลองใหม่
  *   - เก็บเฉพาะชื่อ วิทยฐานะ หน้าที่ และรูป — ไม่นำข้อมูลติดต่อส่วนบุคคลมาด้วย
- *   - หน่วยงานในเว็บจับคู่กับ RMS ด้วย units.rms_dep (รหัส people_dep_id คั่นด้วยจุลภาคได้)
+ *   - หน่วยงานในเว็บจับคู่กับ RMS ด้วย units.rms_dep (รหัส people_dep_id คั่นด้วยจุลภาคได้) ถ้าว่างจะจับคู่จากชื่อ
  */
 final class OrgChart
 {
@@ -61,10 +61,27 @@ final class OrgChart
         return array_values(array_unique(preg_split('/\D+/', (string) $raw, -1, PREG_SPLIT_NO_EMPTY) ?: []));
     }
 
-    /** บุคลากรของหน่วยงาน แยกตามรหัส RMS: [[code, name, count, groups => [หน้าที่ => [คน]]]] */
-    public static function forUnit(?string $raw): array
+    /** รหัส RMS ของหน่วยงาน: ใช้ค่าที่ตั้งไว้ ถ้าเว้นว่างจะจับคู่จากชื่อที่ตรงกัน (ไม่นับช่องว่าง) */
+    public static function unitCodes(array $u): array
     {
-        $codes = self::codes($raw);
+        if ($codes = self::codes($u['rms_dep'] ?? '')) {
+            return $codes;
+        }
+        $key  = fn (string $s): string => (string) preg_replace('/\s+/u', '', $s);
+        $name = $key(unit_title($u));
+        $all  = self::all();
+        foreach (($all['divisions'] ?? []) + ($all['units'] ?? []) as $c => $r) {
+            if ($key($r['name']) === $name) {
+                return [(string) $c];
+            }
+        }
+        return [];
+    }
+
+    /** บุคลากรของหน่วยงาน แยกตามรหัส RMS: [[code, name, count, groups => [หน้าที่ => [คน]]]] */
+    public static function forUnit(array $unit): array
+    {
+        $codes = self::unitCodes($unit);
         $all   = $codes ? self::all() : [];
         $out   = [];
         foreach ($codes as $c) {

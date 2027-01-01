@@ -128,7 +128,7 @@ if ($act === 'new' || $old) {
         <textarea id="in" name="intro"><?= e($u['intro']) ?></textarea>
         <label class="f" for="lv">ระดับที่เปิดสอน <span class="opt">(เฉพาะแผนกวิชา คั่นด้วยจุลภาค)</span></label>
         <input id="lv" name="levels" value="<?= e($u['levels'] ?? '') ?>" maxlength="120" placeholder="ปวช., ปวส.">
-        <label class="f" for="rd">รหัสหน่วยงานใน RMS <span class="opt">(สำหรับผังบุคลากร คั่นด้วยจุลภาคได้ เว้นว่าง = ไม่แสดง)</span></label>
+        <label class="f" for="rd">รหัสหน่วยงานใน RMS <span class="opt">(สำหรับผังบุคลากร คั่นด้วยจุลภาคได้ เว้นว่าง = จับคู่จากชื่อ, 0 = ไม่แสดง)</span></label>
         <input id="rd" name="rms_dep" value="<?= e($u['rms_dep'] ?? '') ?>" maxlength="80" pattern="[0-9, ]*" placeholder="215">
         <div class="hint">ตัวเลขหลัง people_dep_id= ในลิงก์ของหน่วยงานที่ <a href="<?= e(OrgChart::link()) ?>" target="_blank" rel="noopener">ผังองค์กร RMS</a></div>
         <label class="f" for="ct">ข้อมูลติดต่อ <span class="opt">(อาคาร ชั้น โทร อีเมล — บรรทัดละรายการ)</span></label>

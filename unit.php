@@ -16,7 +16,7 @@ $title  = unit_title($u);
 $news   = latest_news(6, null, (int) $u['id']);
 $works  = $u['kind'] === 'division' ? Database::all("SELECT * FROM units WHERE parent_id = ? AND is_active = 1 ORDER BY sort, name", [$u['id']]) : [];
 $people = Database::all("SELECT display_name, role FROM users WHERE unit_id = ? AND is_active = 1 ORDER BY role, display_name", [$u['id']]);
-$staff  = OrgChart::forUnit($u['rms_dep'] ?? '');
+$staff  = OrgChart::forUnit($u);
 $parentLabel = $isDept ? 'แผนกวิชา' : ($u['parent_name'] ?? UNIT_KINDS[$u['kind']] ?? 'หน่วยงาน');
 $parentHref  = $u['parent_slug'] ? unit_url(['slug' => $u['parent_slug']]) : url('units.php');
 
