@@ -32,7 +32,7 @@ require BASE_PATH . '/app/views/header.php';
     <div class="hero-text">
       <div class="aff"><?= e(Settings::get('affiliation')) ?></div>
       <div class="rule" aria-hidden="true"></div>
-      <h1 class="hd"><?= e(Settings::get('site_name')) ?></h1>
+      <h1 class="hd" style="--n:<?= max(1, mb_strlen((string) preg_replace('/\p{M}/u', '', Settings::get('site_name')))) /* จำนวนตัวอักษรไม่นับสระ/วรรณยุกต์บน-ล่าง ใช้คำนวณขนาดให้พอดีบรรทัดเดียว */ ?>"><?= e(Settings::get('site_name')) ?></h1>
       <p class="lead"><?= e(Settings::get('hero_lead')) ?></p>
       <div class="cta">
         <a class="btn-gold" href="<?= e($applyUrl) ?>"><?= e(Settings::get('apply_label', 'สมัครเรียน')) ?><span aria-hidden="true">→</span></a>
