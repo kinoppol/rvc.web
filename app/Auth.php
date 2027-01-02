@@ -62,11 +62,25 @@ final class Auth
             Database::run('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), $u['id']]);
         }
         Database::run('DELETE FROM login_attempts WHERE ip = ?', [$ip]);
-        Database::run('UPDATE users SET last_login_at = NOW() WHERE id = ?', [$u['id']]);
-        session_regenerate_id(true);
-        $_SESSION['uid'] = (int) $u['id'];
-        self::$loaded = false;
+        self::login((int) $u['id']);
         return true;
+    }
+
+    /** เปิด session ให้บัญชีที่ยืนยันตัวตนแล้ว (รหัสผ่านหรือ RVC-ONE) */
+    public static function login(int $uid): void
+    {
+        Database::run('UPDATE users SET last_login_at = NOW() WHERE id = ?', [$uid]);
+        session_regenerate_id(true);
+        $_SESSION['uid'] = $uid;
+        unset($_SESSION['after_login']);
+        self::$loaded = false;
+    }
+
+    /** หน้าที่จะไปหลังเข้าสู่ระบบ — ไปได้เฉพาะ path ภายในเว็บนี้ */
+    public static function landing(mixed $next): string
+    {
+        return is_string($next) && str_starts_with($next, base_url() . '/') && !str_starts_with($next, '//') && !preg_match('/[\\\\\x00-\x1f]/', $next)
+            ? $next : url('admin/index.php');
     }
 
     public static function user(): ?array

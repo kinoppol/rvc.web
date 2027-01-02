@@ -13,13 +13,10 @@ $error = null;
 $username = '';
 if (is_post()) {
     $username = input('username');
+    $next = $_SESSION['after_login'] ?? null;
     $res = Auth::attempt($username, (string) ($_POST['password'] ?? ''));
     if ($res === true) {
-        $next = $_SESSION['after_login'] ?? null;
-        unset($_SESSION['after_login']);
-        // ไปได้เฉพาะ path ภายในเว็บนี้
-        $base = base_url() . '/';
-        redirect(is_string($next) && str_starts_with($next, $base) && !str_starts_with($next, '//') ? $next : url('admin/index.php'));
+        redirect(Auth::landing($next));
     }
     $error = $res;
 }
@@ -48,6 +45,7 @@ if (is_post()) {
     <label class="f" for="p">รหัสผ่าน</label>
     <input id="p" type="password" name="password" autocomplete="current-password" required>
     <button class="btn block" type="submit">เข้าสู่ระบบ</button>
+    <?php if (RvcOne::ssoEnabled()): ?><p style="margin:12px 0 0"><a class="btn ghost block" href="<?= e(url('auth/login.php')) ?>">ลงชื่อเข้าใช้ผ่านระบบ RVC-ONE</a></p><?php endif; ?>
     <p class="mute small" style="margin:14px 0 0"><a href="<?= e(url()) ?>">← กลับหน้าเว็บไซต์</a></p>
   </form>
 </main>

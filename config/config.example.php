@@ -17,4 +17,9 @@ return [
         'user' => 'rvc_web',
         'pass' => '',
     ],
+    // เข้าสู่ระบบและซิงค์รายชื่อผู้ใช้ผ่าน RVC-ONE (ไม่ใส่ = ปิด) — ค่าอื่นมีค่าเริ่มต้นใน app/RvcOne.php
+    // 'oa' => [
+    //     'client_secret' => '',      // คัดลอกจากหน้าแก้ไขแอปใน RVC-ONE หรือใช้ตัวแปรแวดล้อม OA_CLIENT_SECRET (ต้องมีทั้งในเว็บและ cron)
+    //     'sync_types'    => 'staff', // staff | student | all
+    // ],
 ];

@@ -163,13 +163,14 @@ $action = is_post() ? input('action') : '';
 function save_config(array $db, ?array $old): bool
 {
     $cfg = [
-        'app' => [
+        'app' => array_diff_key($old['app'] ?? [], ['name' => 1, 'timezone' => 1, 'debug' => 1, 'base_url' => 1]) + [
             'name'     => $old['app']['name'] ?? 'วิทยาลัยอาชีวศึกษาร้อยเอ็ด',
             'timezone' => $old['app']['timezone'] ?? 'Asia/Bangkok',
             'debug'    => $old['app']['debug'] ?? false,
             'base_url' => $old['app']['base_url'] ?? '',
         ],
         'db' => $db,
+        'oa' => $old['oa'] ?? [],   // ค่าเชื่อมต่อ RVC-ONE
         'created_at' => $old['created_at'] ?? date('Y-m-d H:i:s'),
         'updated_at' => date('Y-m-d H:i:s'),
     ];

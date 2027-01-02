@@ -31,6 +31,7 @@ require BASE_PATH . '/app/Mcp.php';
 require BASE_PATH . '/app/Facebook.php';
 require BASE_PATH . '/app/Drive.php';
 require BASE_PATH . '/app/OrgChart.php';
+require BASE_PATH . '/app/RvcOne.php';
 
 $configFile = BASE_PATH . '/config/config.php';
 $config = is_file($configFile) ? require $configFile : null;

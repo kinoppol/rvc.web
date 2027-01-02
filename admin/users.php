@@ -13,9 +13,26 @@ $old = $id ? Database::one('SELECT * FROM users WHERE id = ?', [$id]) : null;
 if ($id && !$old) {
     abort(404, 'ไม่พบผู้ใช้นี้');
 }
+$oa = RvcOne::ready();   // มีตารางรายชื่อจาก RVC-ONE แล้ว
 $adminCount = fn() => (int) Database::value("SELECT COUNT(*) FROM users WHERE role = 'admin' AND is_active = 1");
 
 if (is_post()) {
+    if ($act === 'oa_sync') {
+        session_write_close();   // รอบแรกอาจนานหลายนาที ไม่ให้หน้าอื่นของผู้ใช้ค้างรอ session
+        ignore_user_abort(true);
+        set_time_limit(0);
+        $f = ['ok', ''];
+        try {
+            $r = $oa ? RvcOne::sync(input('full') === '1') : throw new RuntimeException('ต้องติดตั้ง migration ที่รออยู่ก่อน');
+            $f = $r === null ? ['err', 'มีรอบซิงค์อื่นกำลังทำงานอยู่']
+                : ['ok', "ซิงค์แล้ว: เพิ่ม {$r['added']} · อัปเดต {$r['updated']} · ระงับ {$r['suspended']} · ปิดบัญชีเว็บ {$r['disabled']}"];
+        } catch (RuntimeException $ex) {
+            $f = ['err', $ex->getMessage()];
+        }
+        Auth::startSession();
+        flash(...$f);
+        redirect(url('admin/users.php'));
+    }
     if ($act === 'delete' && $old) {
         if ((int) $old['id'] === (int) $me['id']) {
             flash('err', 'ลบบัญชีของตัวเองไม่ได้');
@@ -36,12 +53,27 @@ if (is_post()) {
     ];
     $pass = (string) ($_POST['password'] ?? '');
     $errors = [];
+    if ($oa) {
+        $data['oa_user_id'] = input_int('oa_user_id') ?: null;
+        if ($data['oa_user_id'] && $data['oa_user_id'] !== (int) ($old['oa_user_id'] ?? 0)) {
+            $person = Database::one("SELECT * FROM oa_users WHERE id = ? AND status = 'active'", [$data['oa_user_id']]);
+            if (!$person) {
+                $errors[] = 'ไม่พบบุคคลนี้ในรายชื่อ RVC-ONE ที่ใช้งานอยู่';
+            } elseif (Database::value('SELECT id FROM users WHERE oa_user_id = ? AND id <> ?', [$data['oa_user_id'], $id])) {
+                $errors[] = 'บุคคลนี้ผูกกับบัญชีอื่นอยู่แล้ว';
+            } elseif ($data['display_name'] === '') {
+                $data['display_name'] = mb_substr(trim($person['first_name'] . ' ' . $person['last_name']), 0, 120);
+            }
+        }
+    }
+    // บัญชีใหม่ที่ผูก RVC-ONE ไม่ต้องมีรหัสผ่าน (เข้าผ่าน RVC-ONE อย่างเดียว)
+    $ssoOnly = !$old && $pass === '' && !empty($data['oa_user_id']);
     if (!preg_match('/^[A-Za-z0-9_.\-]{3,60}$/', $data['username'])) {
         $errors[] = 'ชื่อผู้ใช้ต้องยาว 3–60 ตัว ใช้ได้เฉพาะ a-z, 0-9, _ . -';
     } elseif (Database::value('SELECT id FROM users WHERE username = ? AND id <> ?', [$data['username'], $id])) {
         $errors[] = 'ชื่อผู้ใช้นี้ถูกใช้แล้ว';
     }
-    if (!$old || $pass !== '') {
+    if ((!$old && !$ssoOnly) || $pass !== '') {
         if (mb_strlen($pass) < 8 || !preg_match('/[A-Za-z]/', $pass) || !preg_match('/\d/', $pass)) {
             $errors[] = 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัว และมีทั้งตัวอักษรและตัวเลข';
         } elseif ($pass !== (string) ($_POST['password_confirm'] ?? '')) {
@@ -58,8 +90,8 @@ if (is_post()) {
         flash('err', implode("\n", $errors));
         redirect(url('admin/users.php', ['act' => $id ? 'edit' : 'new', 'id' => $id ?: null]));
     }
-    if ($pass !== '') {
-        $data['password_hash'] = password_hash($pass, PASSWORD_DEFAULT);
+    if ($pass !== '' || $ssoOnly) {
+        $data['password_hash'] = password_hash($ssoOnly ? bin2hex(random_bytes(32)) : $pass, PASSWORD_DEFAULT);
     }
     $old ? Database::update('users', $data, $id) : ($id = Database::insert('users', $data));
     flash('ok', 'บันทึกผู้ใช้ "' . $data['username'] . '" แล้ว');
@@ -70,6 +102,8 @@ $units = Database::all("SELECT id, name, kind FROM units ORDER BY FIELD(kind,'de
 
 if ($act === 'new' || $old) {
     $u = $old ?? ['id' => 0, 'username' => '', 'display_name' => '', 'role' => 'editor', 'unit_id' => null, 'is_active' => 1];
+    $people = $oa ? Database::all("SELECT o.* FROM oa_users o LEFT JOIN users x ON x.oa_user_id = o.id
+        WHERE o.id = ? OR (o.status = 'active' AND o.user_type <> 'student' AND x.id IS NULL) ORDER BY o.first_name, o.last_name", [(int) ($u['oa_user_id'] ?? 0)]) : [];
     admin_header($u['id'] ? 'แก้ไขผู้ใช้' : 'เพิ่มผู้ใช้', 'users');
     ?>
     <form method="post" autocomplete="off">
@@ -85,10 +119,17 @@ if ($act === 'new' || $old) {
           <div><label class="f" for="dn">ชื่อที่แสดง</label><input id="dn" name="display_name" value="<?= e($u['display_name']) ?>"></div>
         </div>
         <div class="grid2">
-          <div><label class="f" for="pw">รหัสผ่าน<?= $u['id'] ? ' <span class="opt">(เว้นว่างถ้าไม่เปลี่ยน)</span>' : '' ?></label><input id="pw" type="password" name="password" autocomplete="new-password" <?= $u['id'] ? '' : 'required' ?>></div>
+          <div><label class="f" for="pw">รหัสผ่าน<?= $u['id'] ? ' <span class="opt">(เว้นว่างถ้าไม่เปลี่ยน)</span>' : '' ?></label><input id="pw" type="password" name="password" autocomplete="new-password" <?= $u['id'] || $people ? '' : 'required' ?>></div>
           <div><label class="f" for="pc">ยืนยันรหัสผ่าน</label><input id="pc" type="password" name="password_confirm" autocomplete="new-password"></div>
         </div>
-        <p class="hint">อย่างน้อย 8 ตัว มีทั้งตัวอักษรและตัวเลข</p>
+        <p class="hint">อย่างน้อย 8 ตัว มีทั้งตัวอักษรและตัวเลข<?= !$u['id'] && $people ? ' · เว้นว่างได้ถ้าเลือกบุคคลจาก RVC-ONE ด้านล่าง' : '' ?></p>
+        <?php if ($people || !empty($u['oa_user_id'])): ?>
+        <label class="f" for="oa">บัญชี RVC-ONE <span class="opt">(ไม่บังคับ)</span></label>
+        <select id="oa" name="oa_user_id"><option value="">— ไม่ผูก —</option>
+        <?php if (!empty($u['oa_user_id']) && !in_array((int) $u['oa_user_id'], array_map('intval', array_column($people, 'id')), true)): ?><option value="<?= (int) $u['oa_user_id'] ?>" selected>รหัส <?= (int) $u['oa_user_id'] ?> (ไม่อยู่ในรายชื่อ)</option><?php endif; ?>
+        <?php foreach ($people as $p): ?><option value="<?= (int) $p['id'] ?>" <?= (int) ($u['oa_user_id'] ?? 0) === (int) $p['id'] ? 'selected' : '' ?>><?= e(trim($p['first_name'] . ' ' . $p['last_name']) . ($p['department'] !== '' ? ' · ' . $p['department'] : '') . ($p['status'] === 'suspended' ? ' (ถูกระงับ)' : '')) ?></option><?php endforeach; ?></select>
+        <p class="hint">ผู้ที่เลือกจะลงชื่อเข้าใช้ผ่าน RVC-ONE ด้วยบัญชีนี้ได้ และบัญชีจะถูกปิดเมื่อ RVC-ONE ระงับผู้ใช้</p>
+        <?php endif; ?>
       </section>
       <aside class="narrow"><section class="card">
         <label class="f" for="ro">สิทธิ์</label>
@@ -113,11 +154,21 @@ admin_header('ผู้ใช้และสิทธิ์', 'users');
   <div><h1>ผู้ใช้และสิทธิ์</h1><p>กำหนดผู้ดูแลแต่ละหน่วยงานให้เขียนข่าวของตนเองได้</p></div>
   <a class="btn big" href="<?= e(url('admin/users.php', ['act' => 'new'])) ?>">+ เพิ่มผู้ใช้</a>
 </div>
+<?php if (RvcOne::ssoEnabled()): $last = RvcOne::lastResult(); ?>
+<section class="card">
+  <b>รายชื่อจาก RVC-ONE</b>
+  <p class="hint"><?= number_format((int) Database::value("SELECT COUNT(*) FROM oa_users WHERE status = 'active'")) ?> คนที่ใช้งานอยู่ ·
+    <?php if ($last['running']): ?>กำลังซิงค์<?php elseif (!isset($last['ok'])): ?>ยังไม่เคยซิงค์<?php else: ?>ซิงค์ล่าสุด <?= e(thai_date($last['started_at'], 'time')) ?> <?= $last['ok'] ? 'สำเร็จ' : 'ไม่สำเร็จ: ' . e($last['error'] ?? '') ?><?php endif; ?></p>
+  <?php if (!empty($last['kept_admin'])): ?><div class="msg warn">ผู้ดูแลคนเดียวที่เหลือถูกระงับใน RVC-ONE แต่บัญชีเว็บยังเปิดอยู่</div><?php endif; ?>
+  <form method="post"><?= Csrf::field() ?><input type="hidden" name="act" value="oa_sync">
+    <button class="btn sm" type="submit">ซิงค์ตอนนี้</button> <button class="btn sm ghost" type="submit" name="full" value="1">ดึงทั้งหมดใหม่</button></form>
+</section>
+<?php endif; ?>
 <section class="tbl"><div class="tw"><table style="min-width:640px">
   <thead><tr><th>ผู้ใช้</th><th>สิทธิ์</th><th>หน่วยงาน</th><th>เข้าระบบล่าสุด</th><th></th></tr></thead>
   <tbody>
   <?php foreach ($rows as $u): ?>
-    <tr class="row"><td><b><?= e($u['username']) ?></b><?= (int) $u['id'] === (int) $me['id'] ? ' <span class="pill info">คุณ</span>' : '' ?><?= $u['is_active'] ? '' : ' <span class="pill mute">ปิดใช้งาน</span>' ?>
+    <tr class="row"><td><b><?= e($u['username']) ?></b><?= (int) $u['id'] === (int) $me['id'] ? ' <span class="pill info">คุณ</span>' : '' ?><?= $u['is_active'] ? '' : ' <span class="pill mute">ปิดใช้งาน</span>' ?><?= !empty($u['oa_user_id']) ? ' <span class="pill ok">RVC-ONE</span>' : '' ?>
       <div class="small mute"><?= e($u['display_name']) ?></div></td>
       <td><?= e(Auth::ROLES[$u['role']] ?? $u['role']) ?></td><td class="mute"><?= $u['unit_name'] ? e(unit_title(['name' => $u['unit_name'], 'kind' => $u['kind']])) : '—' ?></td>
       <td class="small mute"><?= e(thai_date($u['last_login_at'], 'time')) ?></td>
