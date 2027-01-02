@@ -11,7 +11,7 @@ $ok     = Requirements::passes($checks);
 $server = Requirements::checkServer(Database::pdo());
 $lock   = json_decode((string) @file_get_contents(BASE_PATH . '/storage/installed.lock'), true) ?: [];
 
-admin_header('ตรวจสอบระบบ', 'system', 'ผู้ดูแลระบบ › ตรวจสอบระบบ');
+admin_header('ตรวจสอบระบบ', 'system');
 ?>
 <div class="head">
   <div><h1>ตรวจสอบระบบ</h1><p>PHP <?= e(PHP_VERSION) ?> · <?= e($server[1]) ?> · ติดตั้งเมื่อ <?= e(thai_date($lock['installed_at'] ?? null, 'time')) ?> (v<?= e($lock['version'] ?? '-') ?>)</p></div>

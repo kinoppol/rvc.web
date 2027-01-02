@@ -219,7 +219,7 @@ if ($imp !== '') {
     }
 }
 
-admin_header('ส่งออก/นำเข้าข้อมูล', 'transfer', 'ผู้ดูแลระบบ › ส่งออก/นำเข้าข้อมูล');
+admin_header('ส่งออก/นำเข้าข้อมูล', 'transfer');
 ?>
 <link rel="stylesheet" href="<?= e(url('assets/update.css')) ?>?v=1">
 <?php if ($man): ?>

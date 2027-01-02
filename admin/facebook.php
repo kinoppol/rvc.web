@@ -96,7 +96,7 @@ $hotShown = isset(public_categories()['hot']);
 $hotCount = (int) Database::value("SELECT COUNT(*) FROM news n WHERE n.category = 'hot' AND " . NEWS_PUBLIC);
 $lastAt = (int) Settings::get('fb_last_sync', '0');
 
-admin_header('ข่าวจาก Facebook', 'facebook', 'ข่าวจาก Facebook');
+admin_header('ข่าวจาก Facebook', 'facebook');
 ?>
 <div class="head">
   <div><h1>ข่าวจาก Facebook</h1>

@@ -30,26 +30,51 @@ const ADMIN_ICONS = [
     'ai'   => 'M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z',
 ];
 
-/** เมนู: [key, ชื่อ, ไอคอน, ไฟล์, กลุ่ม, เฉพาะ admin] */
+/** เมนูซ้าย: [ชื่อ, ไอคอน, แท็บ] · แท็บ: key => [ชื่อ, ไฟล์, เฉพาะ admin] — กลุ่มที่ผู้ใช้เห็นแท็บเดียวจะแสดงเป็นเมนูของหน้านั้น */
 const ADMIN_MENU = [
-    ['dash', 'ภาพรวม', 'dash', 'index.php', null, false],
-    ['news', 'ข่าวและประกาศ', 'news', 'news.php', 'เนื้อหา', false],
-    ['pages', 'หน้าเว็บ', 'page', 'pages.php', null, true],
-    ['popups', 'ป๊อปอัพ', 'pop', 'popups.php', null, false],
-    ['slides', 'ภาพสไลด์หน้าแรก', 'slide', 'slides.php', null, true],
-    ['facebook', 'ข่าวจาก Facebook', 'fb', 'facebook.php', null, true],
-    ['units', 'เว็บไซต์ย่อยหน่วยงาน', 'unit', 'units.php', 'โครงสร้าง', true],
-    ['users', 'ผู้ใช้และสิทธิ์', 'user', 'users.php', 'ผู้ดูแลระบบ', true],
-    ['sso', 'เชื่อมต่อ RVC-ONE', 'sys', 'sso.php', null, true],
-    ['mcp', 'เชื่อมต่อ Claude', 'link', 'mcp.php', null, false],
-    ['settings', 'ตั้งค่าเว็บไซต์', 'set', 'settings.php', null, true],
-    ['ai', 'ผู้ช่วย AI', 'ai', 'ai.php', null, true],
-    ['legacy', 'นำเข้าจากเว็บเดิม', 'imp', 'legacy.php', null, true],
-    ['migrations', 'Migrations', 'db', 'migrations.php', null, true],
-    ['transfer', 'ส่งออก/นำเข้าข้อมูล', 'xfer', 'transfer.php', null, true],
-    ['update', 'อัปเดตระบบ', 'upd', 'update.php', null, true],
-    ['system', 'ตรวจสอบระบบ', 'sys', 'system.php', null, true],
+    ['ภาพรวม', 'dash', ['dash' => ['ภาพรวม', 'index.php', false]]],
+    ['ข่าว', 'news', [
+        'news'     => ['ข่าวและประกาศ', 'news.php', false],
+        'facebook' => ['ข่าวจาก Facebook', 'facebook.php', true],
+    ]],
+    ['หน้าเว็บและหน่วยงาน', 'page', [
+        'pages' => ['หน้าเว็บ', 'pages.php', true],
+        'units' => ['เว็บไซต์ย่อยหน่วยงาน', 'units.php', true],
+    ]],
+    ['สไลด์และป๊อปอัพ', 'slide', [
+        'slides' => ['ภาพสไลด์หน้าแรก', 'slides.php', true],
+        'popups' => ['ป๊อปอัพ', 'popups.php', false],
+    ]],
+    ['ผู้ใช้และการเข้าสู่ระบบ', 'user', [
+        'users' => ['ผู้ใช้และสิทธิ์', 'users.php', true],
+        'sso'   => ['เชื่อมต่อ RVC-ONE', 'sso.php', true],
+    ]],
+    ['AI และการเชื่อมต่อ', 'ai', [
+        'ai'  => ['ผู้ช่วย AI', 'ai.php', true],
+        'mcp' => ['เชื่อมต่อ Claude', 'mcp.php', false],
+    ]],
+    ['ตั้งค่าเว็บไซต์', 'set', ['settings' => ['ตั้งค่าเว็บไซต์', 'settings.php', true]]],
+    ['ดูแลระบบ', 'sys', [
+        'update'     => ['อัปเดตระบบ', 'update.php', true],
+        'migrations' => ['Migrations', 'migrations.php', true],
+        'system'     => ['ตรวจสอบระบบ', 'system.php', true],
+        'transfer'   => ['ส่งออก/นำเข้าข้อมูล', 'transfer.php', true],
+        'legacy'     => ['นำเข้าจากเว็บเดิม', 'legacy.php', true],
+    ]],
 ];
+
+/** เมนูเฉพาะแท็บที่ผู้ใช้คนนี้เปิดได้ */
+function admin_menu(): array
+{
+    $menu = [];
+    foreach (ADMIN_MENU as [$label, $icon, $tabs]) {
+        $tabs = array_filter($tabs, fn ($t) => !$t[2] || Auth::isAdmin());
+        if ($tabs) {
+            $menu[] = [count($tabs) === 1 ? reset($tabs)[0] : $label, $icon, $tabs];
+        }
+    }
+    return $menu;
+}
 
 function icon(string $key, int $size = 20): string
 {
@@ -64,6 +89,7 @@ function status_pill(array $s): string
 function admin_header(string $title, string $active, ?string $crumb = null): void
 {
     $u = Auth::user();
+    $menu = admin_menu();
     $pendingMig = 0;
     if (Auth::isAdmin()) {
         try {
@@ -81,7 +107,7 @@ function admin_header(string $title, string $active, ?string $crumb = null): voi
 <title><?= e($title) ?> · ระบบจัดการเว็บไซต์</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="<?= e(url('assets/admin.css')) ?>?v=7">
+<link rel="stylesheet" href="<?= e(url('assets/admin.css')) ?>?v=9">
 <link rel="icon" type="image/png" href="<?= e(url('assets/seal.png')) ?>">
 </head>
 <body>
@@ -91,12 +117,12 @@ function admin_header(string $title, string $active, ?string $crumb = null): voi
     <div class="hd">ระบบจัดการเว็บไซต์<br><span><?= e(Settings::get('site_short', 'วอศ.ร้อยเอ็ด')) ?></span></div>
     <button class="menu-x" type="button" aria-label="ปิดเมนู" onclick="document.body.classList.remove('nav-open')">✕</button></div>
   <nav aria-label="เมนูระบบจัดการ">
-  <?php foreach (ADMIN_MENU as [$key, $label, $ic, $file, $group, $adminOnly]):
-      if ($adminOnly && !Auth::isAdmin()) { continue; }
-      if ($group): ?><div class="grp"><?= e($group) ?></div><?php endif; ?>
-    <a href="<?= e(url('admin/' . $file)) ?>" class="<?= $key === $active ? 'on' : '' ?>" <?= $key === $active ? 'aria-current="page"' : '' ?>>
+  <?php $tabs = [];
+  foreach ($menu as [$label, $ic, $items]):
+      if ($on = isset($items[$active])) { $tabs = $items; } ?>
+    <a href="<?= e(url('admin/' . reset($items)[1])) ?>" class="<?= $on ? 'on' : '' ?>" <?= $on ? 'aria-current="' . (array_key_first($items) === $active ? 'page' : 'true') . '"' : '' ?>>
       <?= icon($ic) ?><span><?= e($label) ?></span>
-      <?php if ($key === 'migrations' && $pendingMig > 0): ?><b class="badge" title="รอติดตั้ง"><?= $pendingMig ?></b><?php endif; ?>
+      <?php if (isset($items['migrations']) && $pendingMig > 0): ?><b class="badge" title="Migrations รอติดตั้ง"><?= $pendingMig ?></b><?php endif; ?>
     </a>
   <?php endforeach; ?>
   </nav>
@@ -108,6 +134,9 @@ function admin_header(string $title, string $active, ?string $crumb = null): voi
 </aside>
 <main class="main">
   <div class="mobbar"><button type="button" class="btn ghost sm" onclick="document.body.classList.add('nav-open')">☰ เมนู</button><b><?= e($title) ?></b></div>
+  <?php if (count($tabs) > 1): ?><nav class="tabs" aria-label="หัวข้อย่อย">
+  <?php foreach ($tabs as $key => [$label, $file]): ?><a href="<?= e(url('admin/' . $file)) ?>" <?= $key === $active ? 'class="on" aria-current="page"' : '' ?>><?= e($label) ?><?php if ($key === 'migrations' && $pendingMig > 0): ?> <b class="badge" title="รอติดตั้ง"><?= $pendingMig ?></b><?php endif; ?></a><?php endforeach; ?>
+  </nav><?php endif; ?>
   <?php if ($crumb): ?><div class="crumb"><?= e($crumb) ?></div><?php endif; ?>
   <?php foreach (take_flashes() as $f): ?>
     <div class="msg <?= e($f['type']) ?>" role="status"><?= e($f['msg']) ?></div>

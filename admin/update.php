@@ -112,7 +112,7 @@ $commitRows = function (array $list): void {
     <?php endforeach;
 };
 
-admin_header('อัปเดตระบบ', 'update', 'ผู้ดูแลระบบ › อัปเดตระบบ');
+admin_header('อัปเดตระบบ', 'update');
 ?>
 <link rel="stylesheet" href="<?= e(url('assets/update.css')) ?>?v=1">
 <div class="head">

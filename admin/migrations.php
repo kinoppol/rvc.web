@@ -72,7 +72,7 @@ $server   = Requirements::checkServer(Database::pdo())[1];
 $canWrite = is_writable(BASE_PATH . '/migrations');
 $states   = ['applied' => ['ติดตั้งแล้ว', 'ok'], 'pending' => ['รอติดตั้ง', 'warn'], 'modified' => ['ไฟล์ถูกแก้หลังรัน', 'bad'], 'missing' => ['ไม่พบไฟล์', 'bad']];
 
-admin_header('Migrations', 'migrations', 'ผู้ดูแลระบบ › Migrations');
+admin_header('Migrations', 'migrations');
 ?>
 <div class="head">
   <div><h1>Migrations · โครงสร้างฐานข้อมูล</h1>

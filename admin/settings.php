@@ -38,7 +38,7 @@ if (is_post()) {
     redirect(url('admin/settings.php'));
 }
 
-admin_header('ตั้งค่าเว็บไซต์', 'settings', 'ผู้ดูแลระบบ › ตั้งค่าเว็บไซต์');
+admin_header('ตั้งค่าเว็บไซต์', 'settings');
 ?>
 <form method="post" enctype="multipart/form-data">
 <?= Csrf::field() ?>

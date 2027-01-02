@@ -366,7 +366,7 @@ $usage = Database::one('SELECT COUNT(*) n, COALESCE(SUM(ok), 0) ok, COALESCE(SUM
 $recent = Database::all('SELECT l.*, u.display_name, u.username FROM ai_usage_log l LEFT JOIN users u ON u.id = l.user_id ORDER BY l.id DESC LIMIT 8');
 $sp = Ai::systemPrompt();
 
-admin_header('ผู้ช่วย AI', 'ai', 'ผู้ดูแลระบบ › ผู้ช่วย AI');
+admin_header('ผู้ช่วย AI', 'ai');
 ?>
 <div class="head">
   <div><h1>ผู้ช่วย AI</h1><p>เชื่อมต่อ API ของผู้ให้บริการ AI ภายนอกได้หลายราย เพื่อช่วยเขียน ปรับสำนวน ตรวจคำผิด และสรุปเนื้อหาเว็บไซต์</p></div>
