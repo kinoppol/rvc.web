@@ -40,6 +40,7 @@ const ADMIN_MENU = [
     ['facebook', 'ข่าวจาก Facebook', 'fb', 'facebook.php', null, true],
     ['units', 'เว็บไซต์ย่อยหน่วยงาน', 'unit', 'units.php', 'โครงสร้าง', true],
     ['users', 'ผู้ใช้และสิทธิ์', 'user', 'users.php', 'ผู้ดูแลระบบ', true],
+    ['sso', 'เชื่อมต่อ RVC-ONE', 'sys', 'sso.php', null, true],
     ['mcp', 'เชื่อมต่อ Claude', 'link', 'mcp.php', null, false],
     ['settings', 'ตั้งค่าเว็บไซต์', 'set', 'settings.php', null, true],
     ['ai', 'ผู้ช่วย AI', 'ai', 'ai.php', null, true],

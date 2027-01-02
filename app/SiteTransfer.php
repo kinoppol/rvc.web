@@ -26,7 +26,7 @@ final class SiteTransfer
     ];
 
     /** ค่าตั้งที่เป็นความลับ/สถานะเฉพาะเครื่อง — ไม่ส่งออกและไม่นำเข้า */
-    private const PRIVATE_SETTINGS = ['fb_token', 'fb_last_sync', 'fb_last_result', 'oa_since', 'oa_last'];
+    private const PRIVATE_SETTINGS = ['fb_token', 'fb_last_sync', 'fb_last_result', 'oa_secret', 'oa_since', 'oa_last'];
 
     private const NAME_RE  = '/^(export|backup|upload)-\d{8}-\d{6}-[0-9a-f]{8}\.zip$/';
     private const FILE_RE  = '~^uploads/(?:[A-Za-z0-9_\-][A-Za-z0-9_.\-]*/)*[A-Za-z0-9_\-][A-Za-z0-9_.\-]*\.(?:jpe?g|png|gif|webp|pdf|docx?|xlsx?|pptx?|zip)$~i';

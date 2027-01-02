@@ -78,7 +78,7 @@ API key เก็บแบบเข้ารหัส AES-256-GCM ด้วย�
 
 ## เข้าสู่ระบบและซิงค์ผู้ใช้ผ่าน RVC-ONE
 1. อัปเดตระบบและรัน migration `20270102_000001_create_oa_users`
-2. ใส่ `'oa' => ['client_secret' => '...']` ใน `config/config.php` (หรือ env `OA_CLIENT_SECRET` ให้ทั้งเว็บและ cron) — ห้ามนำขึ้น git
+2. ระบบจัดการ › **เชื่อมต่อ RVC-ONE** วาง `client_secret` แล้วบันทึก (เก็บแบบเข้ารหัสด้วย `config/app.key`) — หรือใช้ `'oa' => ['client_secret' => '...']` ใน `config/config.php` / env `OA_CLIENT_SECRET` ซึ่งมีผลก่อน
 3. ใน RVC-ONE ตั้ง "URL เริ่ม SSO ของแอป" เป็น `https://www.rvc.ac.th/auth/login.php` และเปิดสิทธิ์ซิงค์ผู้ใช้
 4. ระบบจัดการ › ผู้ใช้และสิทธิ์ › **ซิงค์ตอนนี้** แล้วแก้ไขบัญชีแต่ละคนเพื่อเลือก "บัญชี RVC-ONE"
 5. ตั้ง cron ด้วยบัญชีของเว็บ: `17 * * * * php /path/to/web/cron/oa_sync.php` (`--full` = ดึงทั้งหมดใหม่)

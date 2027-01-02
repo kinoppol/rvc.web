@@ -4,7 +4,8 @@ declare(strict_types=1);
 /**
  * เชื่อมต่อ RVC-ONE: เข้าสู่ระบบแบบ SSO และซิงค์รายชื่อผู้ใช้ (server-to-server เท่านั้น)
  *
- *   - ค่าการเชื่อมต่ออยู่ใน config.php ส่วน 'oa' · client_secret ใช้ env OA_CLIENT_SECRET แทนได้ · ห้ามเขียน secret/โทเคนลง log
+ *   - client_secret มาจาก env OA_CLIENT_SECRET, config.php ส่วน 'oa' หรือหน้าจัดการ (เข้ารหัสในตาราง settings) ตามลำดับ
+ *     ค่าอื่นมีค่าเริ่มต้นด้านล่าง แก้ได้ใน config.php ส่วน 'oa' · ห้ามเขียน secret/โทเคนลง log
  *   - RVC-ONE ยืนยันว่าเป็นใครเท่านั้น สิทธิ์ในเว็บให้โดยผู้ดูแล ผูกด้วย users.oa_user_id = user.id ของ RVC-ONE
  *   - oa_users เก็บเฉพาะชื่อ แผนก ตำแหน่ง ประเภท สถานะ — ช่องอื่นที่ API ส่งมา (เลขบัตร เบอร์โทร ฯลฯ) ไม่บันทึก
  */
@@ -28,13 +29,68 @@ final class RvcOne
 
     /* ------------------------------ ค่าตั้ง ------------------------------ */
 
+    private static ?string $trySecret = null;   // ค่าที่กำลังทดสอบก่อนบันทึก
+
     private static function cfg(string $key): string
     {
-        $v = (string) ($GLOBALS['config']['oa'][$key] ?? '');
-        if ($key === 'client_secret' && ($env = getenv('OA_CLIENT_SECRET')) !== false && $env !== '') {
-            $v = $env;
+        if ($key === 'client_secret') {
+            return self::$trySecret ?? self::secret()[0];
         }
+        $v = (string) ($GLOBALS['config']['oa'][$key] ?? '');
         return $v !== '' ? $v : self::DEFAULTS[$key];
+    }
+
+    /** @return array{0: string, 1: string} [client_secret, ที่มา: env | config | admin | ''] */
+    private static function secret(): array
+    {
+        if (($env = getenv('OA_CLIENT_SECRET')) !== false && $env !== '') {
+            return [$env, 'env'];
+        }
+        if (($v = (string) ($GLOBALS['config']['oa']['client_secret'] ?? '')) !== '') {
+            return [$v, 'config'];
+        }
+        $v = Ai::decrypt(Settings::get('oa_secret') ?: null);
+        return [$v, $v !== '' ? 'admin' : ''];
+    }
+
+    public static function secretSource(): string
+    {
+        return self::secret()[1];
+    }
+
+    public static function saveSecret(string $secret): void
+    {
+        Settings::set('oa_secret', $secret === '' ? '' : Ai::encrypt($secret));
+    }
+
+    public static function clientId(): string
+    {
+        return self::cfg('client_id');
+    }
+
+    public static function redirectUri(): string
+    {
+        return self::cfg('redirect_uri');
+    }
+
+    /**
+     * ทดสอบ client_id/client_secret ด้วยโทเคนปลอม — ถ้ารหัสถูก RVC-ONE จะปฏิเสธที่โทเคน ไม่ใช่ที่ตัวแอป
+     * @return string ok | invalid | down
+     */
+    public static function probe(?string $secret = null): string
+    {
+        self::$trySecret = $secret;
+        try {
+            $r = self::request(self::cfg('verify_url'), ['token_id' => '1_1', 'token_key' => str_repeat('0', 64)], 15);
+        } catch (RuntimeException) {
+            return 'down';
+        } finally {
+            self::$trySecret = null;
+        }
+        if (($r['json']['error'] ?? '') === 'invalid_client') {
+            return 'invalid';
+        }
+        return in_array($r['status'], [200, 400, 401], true) && ($r['json']['valid'] ?? null) === false ? 'ok' : 'down';
     }
 
     public static function configured(): bool

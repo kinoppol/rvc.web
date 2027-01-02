@@ -164,12 +164,7 @@ admin_header('ผู้ใช้และสิทธิ์', 'users');
     <button class="btn sm" type="submit">ซิงค์ตอนนี้</button> <button class="btn sm ghost" type="submit" name="full" value="1">ดึงทั้งหมดใหม่</button></form>
 </section>
 <?php else: ?>
-<section class="card">
-  <b>เชื่อมต่อ RVC-ONE (เข้าสู่ระบบและรายชื่อผู้ใช้)</b> <span class="pill warn">ยังไม่พร้อมใช้งาน</span>
-  <p class="hint"><?= $oa ? '✓ ติดตั้งตารางข้อมูลแล้ว' : '✗ ยังไม่ได้ติดตั้งตารางข้อมูล — เปิดเมนู <a href="' . e(url('admin/migrations.php')) . '">Migrations</a> แล้วติดตั้งรายการที่รออยู่' ?><br>
-    <?= RvcOne::configured() ? '✓ ตั้งค่า client_secret แล้ว' : '✗ ยังไม่ได้ตั้งค่า client_secret — เพิ่ม <code>\'oa\' =&gt; [\'client_secret\' =&gt; \'...\'],</code> ในไฟล์ config/config.php บนเซิร์ฟเวอร์ (คัดลอกค่าจากหน้าแก้ไขแอปใน RVC-ONE)' ?></p>
-  <p class="hint">เมื่อครบทั้งสองข้อ ปุ่มซิงค์รายชื่อจะแสดงตรงนี้ และปุ่มเข้าสู่ระบบผ่าน RVC-ONE จะแสดงในหน้าเข้าสู่ระบบ</p>
-</section>
+<div class="msg info"><span>ยังไม่ได้เปิดใช้การเข้าสู่ระบบและซิงค์รายชื่อผ่าน RVC-ONE — <a href="<?= e(url('admin/sso.php')) ?>">ตั้งค่าการเชื่อมต่อ</a></span></div>
 <?php endif; ?>
 <section class="tbl"><div class="tw"><table style="min-width:640px">
   <thead><tr><th>ผู้ใช้</th><th>สิทธิ์</th><th>หน่วยงาน</th><th>เข้าระบบล่าสุด</th><th></th></tr></thead>
