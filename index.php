@@ -15,6 +15,8 @@ $groups = departments_by_group();
 $gallery = latest_news(5, 'activity', null, true);
 $deptCount = array_sum(array_map('count', $groups));
 $director = Settings::get('director_name', '[ชื่อ–สกุล]');
+// กล่องสารจากผู้อำนวยการแสดงเฉพาะเมื่อหน้า "สารจากผู้อำนวยการ" เผยแพร่อยู่
+$showDirector = (bool) Database::value("SELECT is_published FROM pages WHERE slug = 'director-message'");
 $applyUrl = Settings::get('apply_url') ?: page_url('curriculum');
 $arches = require BASE_PATH . '/app/views/hero_arches.php';
 $slides = active_slides();
@@ -146,6 +148,7 @@ require BASE_PATH . '/app/views/header.php';
   </div>
 </section>
 
+<?php if ($showDirector): ?>
 <section class="sec">
   <div class="wrap director">
     <figure>
@@ -166,6 +169,7 @@ require BASE_PATH . '/app/views/header.php';
     </div>
   </div>
 </section>
+<?php endif; ?>
 
 <?php if ($gallery): ?>
 <section class="sec bt">
