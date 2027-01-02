@@ -9,6 +9,8 @@ if (Auth::user()) {
 }
 Csrf::verify();
 
+$ssoOnly = Auth::ssoOnly();
+$local   = !$ssoOnly || input('local') === '1' || is_post();   // แสดงช่องรหัสผ่าน
 $error = null;
 $username = '';
 if (is_post()) {
@@ -36,16 +38,20 @@ if (is_post()) {
 <main class="login-box">
   <div class="brand"><img class="seal" src="<?= e(url('assets/seal.png')) ?>" alt="ตราสำนักงานคณะกรรมการการอาชีวศึกษา"><div class="hd"><?= e(Settings::get('site_name')) ?><br><span>ระบบจัดการเว็บไซต์</span></div></div>
   <form method="post" class="card">
-    <h1>เข้าสู่ระบบ</h1>
+    <h1><?= $ssoOnly && $local ? 'เข้าสู่ระบบสำหรับผู้ดูแลระบบ' : 'เข้าสู่ระบบ' ?></h1>
     <?php if ($error): ?><div class="msg err" role="alert"><?= e($error) ?></div><?php endif; ?>
     <?php foreach (take_flashes() as $f): ?><div class="msg <?= e($f['type']) ?>"><?= e($f['msg']) ?></div><?php endforeach; ?>
+    <?php if ($local): ?>
+    <?php if ($ssoOnly): ?><p class="hint">ทางเข้าสำรองเมื่อ RVC-ONE มีปัญหา ใช้ได้เฉพาะผู้ดูแลระบบ</p><input type="hidden" name="local" value="1"><?php endif; ?>
     <?= Csrf::field() ?>
     <label class="f" for="u">ชื่อผู้ใช้</label>
     <input id="u" name="username" value="<?= e($username) ?>" autocomplete="username" required autofocus>
     <label class="f" for="p">รหัสผ่าน</label>
     <input id="p" type="password" name="password" autocomplete="current-password" required>
     <button class="btn block" type="submit">เข้าสู่ระบบ</button>
-    <?php if (RvcOne::ssoEnabled()): ?><p style="margin:12px 0 0"><a class="btn ghost block" href="<?= e(url('auth/login.php')) ?>">ลงชื่อเข้าใช้ผ่านระบบ RVC-ONE</a></p><?php endif; ?>
+    <?php endif; ?>
+    <?php if (RvcOne::ssoEnabled()): ?><p style="margin:12px 0 0"><a class="btn <?= $local ? 'ghost ' : '' ?>block" href="<?= e(url('auth/login.php')) ?>">ลงชื่อเข้าใช้ผ่านระบบ RVC-ONE</a></p><?php endif; ?>
+    <?php if (!$local): ?><p class="small" style="margin:14px 0 0"><a href="<?= e(url('admin/login.php', ['local' => 1])) ?>">ผู้ดูแลระบบ: เข้าด้วยชื่อผู้ใช้และรหัสผ่าน</a></p><?php endif; ?>
     <p class="mute small" style="margin:14px 0 0"><a href="<?= e(url()) ?>">← กลับหน้าเว็บไซต์</a></p>
   </form>
 </main>

@@ -40,6 +40,21 @@ final class Auth
         return $bin === false ? $ip : inet_ntop(substr($bin, 0, 8) . str_repeat("\0", 8)) . '/64';
     }
 
+    /**
+     * เข้าสู่ระบบผ่าน RVC-ONE อย่างเดียวหรือไม่ (ผู้ดูแลระบบยังใช้รหัสผ่านได้เสมอ)
+     * ถ้า RVC-ONE ไม่ได้ตั้งค่าไว้แล้ว จะกลับไปใช้รหัสผ่านได้ทุกคนเอง เพื่อไม่ให้ทุกคนเข้าระบบไม่ได้
+     */
+    public static function ssoOnly(): bool
+    {
+        return Settings::get('login_mode') === 'sso' && RvcOne::ssoEnabled();
+    }
+
+    public static function passwordOk(int $uid, string $password): bool
+    {
+        $hash = Database::value('SELECT password_hash FROM users WHERE id = ? AND is_active = 1', [$uid]);
+        return is_string($hash) && password_verify($password, $hash);
+    }
+
     /** @return true|string true เมื่อสำเร็จ หรือข้อความข้อผิดพลาด */
     public static function attempt(string $username, string $password): true|string
     {
@@ -57,6 +72,9 @@ final class Auth
         if (!password_verify($password, $hash) || !$u) {
             Database::run('INSERT INTO login_attempts (ip, username, attempted_at) VALUES (?, ?, NOW())', [$ip, mb_substr($username, 0, 60)]);
             return 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
+        }
+        if ($u['role'] !== 'admin' && self::ssoOnly()) {
+            return 'บัญชีนี้ต้องเข้าสู่ระบบผ่าน RVC-ONE — การใช้รหัสผ่านสงวนไว้สำหรับผู้ดูแลระบบ';
         }
         if (password_needs_rehash($u['password_hash'], PASSWORD_DEFAULT)) {
             Database::run('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), $u['id']]);

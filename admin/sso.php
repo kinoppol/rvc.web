@@ -4,7 +4,7 @@ declare(strict_types=1);
 /* เชื่อมต่อ RVC-ONE — ใส่ client_secret ทดสอบการเชื่อมต่อ และค่าที่ต้องกรอกฝั่ง RVC-ONE (ไม่แสดง secret ที่บันทึกไว้กลับมา) */
 
 require __DIR__ . '/_init.php';
-Auth::require('admin');
+$me = Auth::require('admin');
 Csrf::verify();
 $self = url('admin/sso.php');
 
@@ -26,7 +26,22 @@ if (is_post()) {
         flash($r === 'ok' ? 'ok' : 'err', ['ok' => 'เชื่อมต่อ RVC-ONE ได้ และ client_secret ถูกต้อง', 'invalid' => 'RVC-ONE ไม่รับ client_secret ที่ใช้อยู่ หรือแอปถูกปิดใช้งาน', 'down' => 'ติดต่อ RVC-ONE ไม่ได้ในขณะนี้'][$r]);
     } elseif ($act === 'clear' && !$locked) {
         RvcOne::saveSecret('');
-        flash('ok', 'ลบ client_secret แล้ว ปุ่มเข้าสู่ระบบผ่าน RVC-ONE และการซิงค์ถูกปิด');
+        Settings::set('login_mode', '');
+        flash('ok', 'ลบ client_secret แล้ว ปุ่มเข้าสู่ระบบผ่าน RVC-ONE และการซิงค์ถูกปิด ทุกคนเข้าด้วยรหัสผ่านได้');
+    } elseif ($act === 'mode') {
+        if (input('login_mode') !== 'sso') {
+            Settings::set('login_mode', '');
+            flash('ok', 'บันทึกแล้ว เข้าสู่ระบบได้ทั้ง RVC-ONE และรหัสผ่าน');
+        } elseif (Auth::ssoOnly()) {
+            flash('ok', 'ใช้ RVC-ONE อย่างเดียวอยู่แล้ว');
+        } elseif (!RvcOne::ssoEnabled() || RvcOne::probe() !== 'ok') {
+            flash('err', 'เปิดใช้ RVC-ONE อย่างเดียวไม่ได้ เพราะทดสอบการเชื่อมต่อไม่ผ่าน');
+        } elseif (!Auth::passwordOk((int) $me['id'], is_string($_POST['password'] ?? null) ? $_POST['password'] : '')) {
+            flash('err', 'รหัสผ่านของคุณไม่ถูกต้อง จึงยังไม่ได้เปลี่ยน — ต้องมีผู้ดูแลระบบที่ใช้รหัสผ่านได้ไว้เข้าระบบเมื่อ RVC-ONE มีปัญหา (ตั้งรหัสผ่านได้ที่ ผู้ใช้และสิทธิ์)');
+        } else {
+            Settings::set('login_mode', 'sso');
+            flash('ok', 'บันทึกแล้ว เข้าสู่ระบบผ่าน RVC-ONE อย่างเดียว ยกเว้นผู้ดูแลระบบ');
+        }
     }
     redirect($self);
 }
@@ -34,6 +49,8 @@ if (is_post()) {
 $source = RvcOne::secretSource();
 $ready  = RvcOne::ready();
 $locked = in_array($source, ['env', 'config'], true);
+$only   = Auth::ssoOnly();
+$noLink = $ready ? Database::all("SELECT username, display_name FROM users WHERE role <> 'admin' AND is_active = 1 AND oa_user_id IS NULL ORDER BY username") : [];
 $start  = preg_replace('~callback\.php$~', 'login.php', RvcOne::redirectUri());
 admin_header('เชื่อมต่อ RVC-ONE', 'sso');
 ?>
@@ -72,5 +89,25 @@ admin_header('เชื่อมต่อ RVC-ONE', 'sso');
 <section class="card">
   <h2 style="margin-top:0">3. ดึงรายชื่อและผูกบัญชี</h2>
   <p>เปิด <a href="<?= e(url('admin/users.php')) ?>">ผู้ใช้และสิทธิ์</a> กด «ซิงค์ตอนนี้» แล้วกด «แต่งตั้งผู้ใช้จากรายชื่อ» เพื่อกำหนดบทบาท — ผู้ที่มีบัญชีเว็บอยู่แล้วให้แก้ไขบัญชีเดิมแล้วเลือก «บัญชี RVC-ONE» · ผู้ที่ยังไม่ได้แต่งตั้งจะเข้าระบบจัดการไม่ได้</p>
+</section>
+<section class="card">
+  <h2 style="margin-top:0">4. วิธีเข้าสู่ระบบ</h2>
+  <?php if (!RvcOne::ssoEnabled()): ?>
+  <p>ตอนนี้เข้าด้วยชื่อผู้ใช้และรหัสผ่าน — เลือกวิธีอื่นได้เมื่อเชื่อมต่อ RVC-ONE แล้ว</p>
+  <?php else: ?>
+  <form method="post" autocomplete="off">
+    <?= Csrf::field() ?><input type="hidden" name="act" value="mode">
+    <label class="chk"><input type="radio" name="login_mode" value="both" <?= $only ? '' : 'checked' ?>> RVC-ONE หรือชื่อผู้ใช้และรหัสผ่าน</label>
+    <label class="chk"><input type="radio" name="login_mode" value="sso" <?= $only ? 'checked' : '' ?>> RVC-ONE อย่างเดียว</label>
+    <p class="hint">แบบ RVC-ONE อย่างเดียว ผู้ดูแลระบบยังเข้าด้วยรหัสผ่านได้จากลิงก์ในหน้าเข้าสู่ระบบ หรือเปิดตรงที่ <a href="<?= e(url('admin/login.php', ['local' => 1])) ?>"><?= e(url('admin/login.php', ['local' => 1])) ?></a> เผื่อ RVC-ONE มีปัญหา</p>
+    <?php if ($noLink): ?><div class="msg warn"><span>ผู้เขียนข่าว <?= count($noLink) ?> คนยังไม่ได้ผูกบัญชี RVC-ONE และจะเข้าระบบไม่ได้ในแบบ RVC-ONE อย่างเดียว: <?= e(implode(', ', array_map(fn ($x) => $x['display_name'] ?: $x['username'], array_slice($noLink, 0, 10))) . (count($noLink) > 10 ? ' …' : '')) ?></span></div><?php endif; ?>
+    <?php if (!$only): ?>
+    <label class="f" for="mp">รหัสผ่านของคุณ <span class="opt">(เฉพาะเมื่อเลือก RVC-ONE อย่างเดียว)</span></label>
+    <input id="mp" type="password" name="password" autocomplete="current-password">
+    <p class="hint">เพื่อยืนยันว่ายังมีผู้ดูแลระบบที่เข้าด้วยรหัสผ่านได้</p>
+    <?php endif; ?>
+    <button class="btn" type="submit">บันทึกวิธีเข้าสู่ระบบ</button>
+  </form>
+  <?php endif; ?>
 </section>
 <?php admin_footer();
