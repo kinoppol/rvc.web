@@ -78,6 +78,19 @@ final class OrgChart
         return [];
     }
 
+    /** หน้าย่อยของหน่วยงานในเว็บ: [รหัส RMS => url] */
+    public static function pages(): array
+    {
+        $out  = [];
+        $rows = array_merge(...array_values(departments_by_group()), ...array_map(fn ($d) => [$d, ...$d['works']], array_values(divisions_with_works())));
+        foreach ($rows as $row) {
+            foreach (self::unitCodes($row) as $c) {
+                $out[$c] ??= unit_url($row);
+            }
+        }
+        return $out;
+    }
+
     /** เรียงตามสายการบังคับบัญชา: คงลำดับจาก RMS แต่ให้เจ้าหน้าที่และลูกจ้างอยู่ท้ายสุด */
     public static function ordered(array $members): array
     {

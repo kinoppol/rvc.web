@@ -8,12 +8,7 @@ require __DIR__ . '/app/bootstrap.php';
 $groups    = departments_by_group();
 $divisions = divisions_with_works();
 $org       = OrgChart::all();
-$orgPages  = [];   // รหัส RMS => หน้าย่อยของหน่วยงาน
-foreach ($org ? array_merge(...array_values($groups), ...array_map(fn ($d) => [$d, ...$d['works']], array_values($divisions))) : [] as $row) {
-    foreach (OrgChart::unitCodes($row) as $c) {
-        $orgPages[$c] ??= unit_url($row);
-    }
-}
+$orgPages  = $org ? OrgChart::pages() : [];
 
 $pageTitle  = 'หน่วยงาน';
 $nav        = 'units';

@@ -20,6 +20,13 @@ foreach (LegacySite::sidebarPages() as $o) {   // หน้าข้อมูล
     }
 }
 
+// แผนภูมิการบริหาร: ใช้ข้อมูลล่าสุดจาก RMS แทนรูปภาพ (ถ้ายังไม่มีข้อมูล RMS จะแสดงรูปในเนื้อหาตามเดิม)
+$org = $p['slug'] === 'org-chart2' ? OrgChart::all() : [];
+if ($org) {
+    $orgPages  = OrgChart::pages();
+    $p['body'] = trim((string) preg_replace('~^!\[[^\]\n]*\]\([^)\n]*\)[ \t]*\r?$~mu', '', (string) $p['body']));
+}
+
 $pageTitle  = $p['title'];
 $nav        = $navMap[$p['slug']] ?? '';
 $popupWhere = 'site';
@@ -29,7 +36,9 @@ require BASE_PATH . '/app/views/header.php';
   <div class="crumb"><a href="<?= e(url()) ?>">หน้าแรก</a>›<span><?= e($p['title']) ?></span></div>
   <h1 class="hd"><?= e($p['title']) ?></h1>
 </div></div>
+<?php if ($org): ?><div class="wrap" style="padding-top:40px"><?php require BASE_PATH . '/app/views/org_chart.php'; ?></div><?php endif; ?>
 <div class="wrap layout">
+  <?php if (!$org || $p['body'] !== '' || !$p['is_published']): ?>
   <article class="main-col article">
     <?php if (!$p['is_published']): ?><div class="draft-banner">ตัวอย่าง — หน้านี้ยังไม่เผยแพร่</div><?php endif; ?>
     <?php if ($p['slug'] === 'director-message' && ($ph = Settings::get('director_photo')) !== ''): $dn = Settings::get('director_name'); ?>
@@ -38,7 +47,7 @@ require BASE_PATH . '/app/views/header.php';
         <figcaption><?php if ($dn !== ''): ?><b><?= e($dn) ?></b><br><?php endif; ?>ผู้อำนวยการ<?= e(Settings::get('site_name')) ?></figcaption>
       </figure>
     <?php endif; ?>
-    <div class="prose page-body pg-<?= e($p['slug']) ?>"><?= text_to_html((string) $p['body']) ?></div>
+    <?php if ($p['body'] !== '' || !$org): ?><div class="prose page-body pg-<?= e($p['slug']) ?>"><?= text_to_html((string) $p['body']) ?></div><?php endif; ?>
     <?php if ($p['slug'] === 'contact'): ?>
       <div class="box" style="margin-top:24px"><h3><?= e(Settings::get('site_name')) ?></h3>
         <p style="margin:0;line-height:1.9;color:var(--mute)"><?= nl2br(e(Settings::get('address', '[ที่อยู่วิทยาลัย]')), false) ?>
@@ -46,6 +55,7 @@ require BASE_PATH . '/app/views/header.php';
           <?php if ($em = Settings::get('email')): ?><br><a href="mailto:<?= e($em) ?>"><?= e($em) ?></a><?php endif; ?></p></div>
     <?php endif; ?>
   </article>
+  <?php endif; ?>
   <?php if (isset($navMap[$p['slug']]) && $navMap[$p['slug']] === 'about' && $others): ?>
   <aside><div class="box"><h3>เกี่ยวกับวิทยาลัย</h3>
     <?php foreach ($others as $o): ?><a class="row" href="<?= e(page_url($o['slug'])) ?>" <?= $o['slug'] === $p['slug'] ? 'aria-current="page" style="font-weight:700;color:var(--navy)"' : '' ?>><?= e($o['title']) ?></a><?php endforeach; ?>
