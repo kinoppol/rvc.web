@@ -27,6 +27,9 @@ if ($org) {
     $p['body'] = trim((string) preg_replace('~^!\[[^\]\n]*\]\([^)\n]*\)[ \t]*\r?$~mu', '', (string) $p['body']));
 }
 
+// ผู้บริหารระดับสูง คณะกรรมการวิทยาลัย คณะกรรมการบริหารสถานศึกษา: แสดงเป็นการ์ดรูปคู่ชื่อ
+$people = in_array($p['slug'], ['chart1', 'chart2', 'chart3'], true);
+
 $pageTitle  = $p['title'];
 $nav        = $navMap[$p['slug']] ?? '';
 $popupWhere = 'site';
@@ -47,7 +50,7 @@ require BASE_PATH . '/app/views/header.php';
         <figcaption><?php if ($dn !== ''): ?><b><?= e($dn) ?></b><br><?php endif; ?>ผู้อำนวยการ<?= e(Settings::get('site_name')) ?></figcaption>
       </figure>
     <?php endif; ?>
-    <?php if ($p['body'] !== '' || !$org): ?><div class="prose page-body pg-<?= e($p['slug']) ?>"><?= text_to_html((string) $p['body']) ?></div><?php endif; ?>
+    <?php if ($p['body'] !== '' || !$org): ?><div class="prose page-body pg-<?= e($p['slug']) ?><?= $people ? ' pg-people' : '' ?>"><?= $people ? people_cards(text_to_html((string) $p['body'])) : text_to_html((string) $p['body']) ?></div><?php endif; ?>
     <?php if ($p['slug'] === 'contact'): ?>
       <div class="box" style="margin-top:24px"><h3><?= e(Settings::get('site_name')) ?></h3>
         <p style="margin:0;line-height:1.9;color:var(--mute)"><?= nl2br(e(Settings::get('address', '[ที่อยู่วิทยาลัย]')), false) ?>

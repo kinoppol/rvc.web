@@ -218,6 +218,26 @@ function text_to_html(string $text): string
     return $out;
 }
 
+/**
+ * หน้าทำเนียบบุคคล: รวมย่อหน้า "ชื่อ + ตำแหน่ง (ขึ้นบรรทัดใหม่)" ที่ติดกัน และรูปที่อยู่ก่อนหน้า เป็นการ์ดจัดกลาง
+ * รับผลจาก text_to_html() — ไม่มีรูปจะแสดงอักษรย่อแทน
+ */
+function people_cards(string $html): string
+{
+    $person = '(?:<div class="news-gal"><a [^>]*>(?:<img [^>]*>)</a></div>)?<p>[^<]+<br>(?:(?!</p>).)+</p>';
+    return preg_replace_callback('~(?:' . $person . ')+~su', function ($run) use ($person) {
+        preg_match_all('~' . $person . '~su', $run[0], $people);
+        $out = '<div class="ppl">';
+        foreach ($people[0] as $p) {
+            preg_match('~(<img [^>]*>)?(?:</a></div>)?<p>([^<]+)<br>(.+)</p>$~su', $p, $m);
+            $ph = $m[1] !== '' ? preg_replace('~ alt="[^"]*"~', ' alt=""', $m[1])
+                : (preg_match('/[ก-ฮA-Z]/u', (string) preg_replace('/^(นางสาว|นาย|นาง|ผศ\.|ดร\.)\s*/u', '', $m[2]), $c) ? $c[0] : '•');
+            $out .= '<figure><div class="ph"' . ($m[1] === '' ? ' aria-hidden="true"' : '') . '>' . $ph . '</div><figcaption><b>' . $m[2] . '</b><span>' . $m[3] . '</span></figcaption></figure>';
+        }
+        return $out . '</div>';
+    }, $html) ?? $html;
+}
+
 /** slug ภาษาอังกฤษ/ตัวเลข สำหรับ URL */
 function slugify(string $s): string
 {

@@ -294,15 +294,20 @@ body{top:0!important}.skiptranslate>iframe,iframe.skiptranslate,#gt-el{display:n
 .page-body.pg-executives .news-gal>a:only-child img[data-sk]{max-height:260px;margin:0;border-radius:4px}
 .page-body.pg-executives h2{margin-top:0}
 .page-body.pg-executives p{margin-bottom:.2em}
-/* ผู้บริหารระดับสูง และคณะกรรมการวิทยาลัย: รูป 1 บรรทัดตามด้วยย่อหน้าชื่อ/ตำแหน่ง เรียง 2 คนต่อแถว */
-.page-body:is(.pg-chart1,.pg-chart2){display:grid;grid-template-columns:96px minmax(0,1fr) 96px minmax(0,1fr);gap:20px 16px;align-items:center}
-.page-body:is(.pg-chart1,.pg-chart2)>*{grid-column:1/-1;margin-bottom:0}
-.page-body:is(.pg-chart1,.pg-chart2)>h2{margin-top:.8em}
-.page-body:is(.pg-chart1,.pg-chart2)>.news-gal,.page-body:is(.pg-chart1,.pg-chart2)>.news-gal+p{grid-column:auto;margin:0}
-.page-body:is(.pg-chart1,.pg-chart2)>.news-gal+p{line-height:1.6;font-size:1rem}
-.page-body:is(.pg-chart1,.pg-chart2)>.news-gal+p::first-line{font-weight:600}
-.page-body:is(.pg-chart1,.pg-chart2) .news-gal>a:only-child img[data-sk]{width:96px;height:118px;min-height:0;object-fit:cover;object-position:top;border-radius:4px}
-@media (max-width:760px){.page-body:is(.pg-chart1,.pg-chart2){grid-template-columns:96px minmax(0,1fr)}}
+/* หน้าทำเนียบบุคคล (people_cards): การ์ดจัดกลาง ชื่ออยู่ใต้รูป */
+.pg-people{text-align:center}
+.pg-people h2{margin:1.8em 0 1em}
+.pg-people h2:first-child{margin-top:0}
+.ppl{display:flex;flex-wrap:wrap;justify-content:center;gap:32px 20px}
+.ppl figure{width:min(210px,calc(50% - 10px));margin:0}
+.ppl .ph{display:grid;place-items:center;width:132px;max-width:100%;aspect-ratio:4/5;margin:0 auto 12px;border-radius:6px;overflow:hidden;background:#e3e9f2;color:var(--mute);font-size:2.5rem;font-weight:600;box-shadow:0 0 0 1px var(--line)}
+.ppl .ph img,.js .ppl .ph img[data-sk]{width:100%;height:100%;min-height:0;object-fit:cover;object-position:top;display:block}
+.ppl:has(>:nth-child(4):last-child){max-width:470px;margin-inline:auto}
+.ppl figure:only-child{width:min(320px,100%)}
+.ppl figure:only-child .ph{width:152px}
+.ppl b{display:block;color:var(--navy);font-size:1.0625rem;font-weight:600;line-height:1.5}
+.ppl figcaption span{display:block;color:var(--mute);font-size:.9375rem;line-height:1.55;text-wrap:balance}
+.pg-people .ppl+p{margin-top:2.4em}
 .prose ul{padding-left:1.3em;margin:0 0 1.1em}
 .prose a{word-break:break-word}
 .drv{margin:32px 0 0}
