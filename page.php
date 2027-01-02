@@ -20,8 +20,8 @@ foreach (LegacySite::sidebarPages() as $o) {   // หน้าข้อมูล
     }
 }
 
-// แผนภูมิการบริหาร: ใช้ข้อมูลล่าสุดจาก RMS แทนรูปภาพ (ถ้ายังไม่มีข้อมูล RMS จะแสดงรูปในเนื้อหาตามเดิม)
-$org = $p['slug'] === 'org-chart2' ? OrgChart::all() : [];
+// โครงสร้างการบริหาร และแผนภูมิการบริหาร: ใช้ข้อมูลล่าสุดจาก RMS แทนรูปภาพ (ถ้ายังไม่มีข้อมูล RMS จะแสดงรูปในเนื้อหาตามเดิม)
+$org = in_array($p['slug'], ['structure', 'org-chart2'], true) ? OrgChart::all() : [];
 if ($org) {
     $orgPages  = OrgChart::pages();
     $p['body'] = trim((string) preg_replace('~^!\[[^\]\n]*\]\([^)\n]*\)[ \t]*\r?$~mu', '', (string) $p['body']));

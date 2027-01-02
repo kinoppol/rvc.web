@@ -1,5 +1,5 @@
 <?php
-/** ผังองค์กรทั้งวิทยาลัย (หน้าหน่วยงาน และหน้าแผนภูมิการบริหาร) — ใช้ $org จาก OrgChart::all() และ $orgPages [รหัส RMS => url หน้าย่อย] */
+/** ผังองค์กรทั้งวิทยาลัย (หน้าหน่วยงาน และหน้าโครงสร้าง/แผนภูมิการบริหาร) — ใช้ $org จาก OrgChart::all() และ $orgPages [รหัส RMS => url หน้าย่อย] */
 $person = fn (array $m, string $cls = ''): string => '<div class="og-p ' . $cls . '">' . OrgChart::avatar($m) . '<div><b>' . e($m['name']) . '</b><small>' . e($m['role']) . '</small></div></div>';
 $hues = ['2' => '#1f5aa6', '3' => '#b0442a', '4' => '#0e7a5a', '5' => '#5b3bb0'];
 ?>
