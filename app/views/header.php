@@ -75,7 +75,7 @@ $menu = [
     </nav>
     <div class="head-r">
       <a class="icon-btn" href="<?= e(url('news.php')) ?>#q" aria-label="ค้นหา"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></a>
-      <a class="btn-apply desk" href="<?= e($applyUrl) ?>">สมัครเรียน</a>
+      <a class="btn-apply desk" href="<?= e($applyUrl) ?>"<?= Settings::get('apply_url') ? ' target="_blank" rel="noopener"' : '' ?>>สมัครเรียน</a>
       <button type="button" class="mob menu-btn" aria-expanded="false" aria-controls="drawer">เมนู<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
   </div>
@@ -96,7 +96,7 @@ $menu = [
     <?php foreach ($menu as $key => [$label, $href]): ?>
       <a href="<?= e($href) ?>" class="<?= $nav === $key ? 'on' : '' ?>"><?= e($label) ?></a>
     <?php endforeach; ?>
-    <a class="btn-apply" href="<?= e($applyUrl) ?>">สมัครเรียน</a>
+    <a class="btn-apply" href="<?= e($applyUrl) ?>"<?= Settings::get('apply_url') ? ' target="_blank" rel="noopener"' : '' ?>>สมัครเรียน</a>
     <?php foreach ($quick as $label => $href): ?><a class="sm" href="<?= e($href) ?>"><?= e($label) ?></a><?php endforeach; ?>
   </nav>
 </div>

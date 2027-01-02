@@ -37,7 +37,7 @@ require BASE_PATH . '/app/views/header.php';
       <h1 class="hd" style="--n:<?= max(1, mb_strlen((string) preg_replace('/\p{M}/u', '', Settings::get('site_name')))) /* จำนวนตัวอักษรไม่นับสระ/วรรณยุกต์บน-ล่าง ใช้คำนวณขนาดให้พอดีบรรทัดเดียว */ ?>"><?= e(Settings::get('site_name')) ?></h1>
       <p class="lead"><?= e(Settings::get('hero_lead')) ?></p>
       <div class="cta">
-        <a class="btn-gold" href="<?= e($applyUrl) ?>"><?= e(Settings::get('apply_label', 'สมัครเรียน')) ?><span aria-hidden="true">→</span></a>
+        <a class="btn-gold" href="<?= e($applyUrl) ?>"<?= Settings::get('apply_url') ? ' target="_blank" rel="noopener"' : '' ?>><?= e(Settings::get('apply_label', 'สมัครเรียน')) ?><span aria-hidden="true">→</span></a>
         <a class="btn-outline" href="<?= e(page_url('about')) ?>">รู้จักวิทยาลัย</a>
       </div>
     </div>
