@@ -27,8 +27,8 @@ if ($org) {
     $p['body'] = trim((string) preg_replace('~^!\[[^\]\n]*\]\([^)\n]*\)[ \t]*\r?$~mu', '', (string) $p['body']));
 }
 
-// ผู้บริหารระดับสูง คณะกรรมการวิทยาลัย คณะกรรมการบริหารสถานศึกษา: แสดงเป็นการ์ดรูปคู่ชื่อ
-$people = in_array($p['slug'], ['chart1', 'chart2', 'chart3'], true);
+// ทำเนียบผู้บริหาร ผู้บริหารระดับสูง คณะกรรมการวิทยาลัย คณะกรรมการบริหารสถานศึกษา: แสดงเป็นการ์ดรูปคู่ชื่อ
+$people = in_array($p['slug'], ['executives', 'chart1', 'chart2', 'chart3'], true);
 
 $pageTitle  = $p['title'];
 $nav        = $navMap[$p['slug']] ?? '';

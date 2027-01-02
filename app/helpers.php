@@ -232,6 +232,10 @@ function people_cards(string $html): string
             preg_match('~(<img [^>]*>)?(?:</a></div>)?<p>([^<]+)<br>(.+)</p>$~su', $p, $m);
             $ph = $m[1] !== '' ? preg_replace('~ alt="[^"]*"~', ' alt=""', $m[1])
                 : (preg_match('/[ก-ฮA-Z]/u', (string) preg_replace('/^(นางสาว|นาย|นาง|ผศ\.|ดร\.)\s*/u', '', $m[2]), $c) ? $c[0] : '•');
+            // อีเมลในการ์ดกดส่งได้ (ข้ามรายการที่ใส่ลิงก์มาแล้ว)
+            if (!str_contains($m[3], '<a ')) {
+                $m[3] = preg_replace('~(?:อีเมล\s*)?([\w.+-]+@[\w-]+(?:\.[\w-]+)+)~u', '<a class="ppl-mail" href="mailto:$1">$1</a>', $m[3]) ?? $m[3];
+            }
             $out .= '<figure><div class="ph"' . ($m[1] === '' ? ' aria-hidden="true"' : '') . '>' . $ph . '</div><figcaption><b>' . $m[2] . '</b><span>' . $m[3] . '</span></figcaption></figure>';
         }
         return $out . '</div>';

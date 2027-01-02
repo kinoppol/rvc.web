@@ -311,7 +311,12 @@ body{top:0!important}.skiptranslate>iframe,iframe.skiptranslate,#gt-el{display:n
 .ppl figure:only-child .ph{width:152px}
 .ppl b{display:block;color:var(--navy);font-size:1.0625rem;font-weight:600;line-height:1.5}
 .ppl figcaption span{display:block;color:var(--mute);font-size:.9375rem;line-height:1.55;text-wrap:balance}
+.ppl .ppl-mail{font-size:.875rem;overflow-wrap:anywhere}
+/* ทำเนียบผู้บริหาร: คนน้อย ใช้รูปใหญ่ขึ้น */
+.pg-executives .ppl .ph{width:176px}
+.pg-executives .ppl figure:only-child .ph{width:200px}
 .pg-people .ppl+p{margin-top:2.4em}
+.prose.pg-people .ppl+h2{margin-top:2.2em}
 .prose ul{padding-left:1.3em;margin:0 0 1.1em}
 .prose a{word-break:break-word}
 .drv{margin:32px 0 0}
