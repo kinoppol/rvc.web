@@ -65,9 +65,7 @@ require BASE_PATH . '/app/views/header.php';
       <?php endforeach; ?>
     </div>
     <?php if ($pg['pages'] > 1): ?>
-      <nav class="pager" aria-label="หน้า"><?php for ($i = 1; $i <= $pg['pages']; $i++): ?>
-        <?php if ($i === $pg['page']): ?><span class="on" aria-current="page"><?= $i ?></span><?php else: ?><a href="<?= e(url('news.php', ['cat' => $cat, 'q' => $q, 'u' => $unitRow['slug'] ?? null, 'page' => $i])) ?>"><?= $i ?></a><?php endif; ?>
-      <?php endfor; ?></nav>
+      <?= pager($pg['page'], $pg['pages'], fn ($i) => url('news.php', ['cat' => $cat, 'q' => $q, 'u' => $unitRow['slug'] ?? null, 'page' => $i])) ?>
     <?php endif; ?>
   <?php endif; ?>
 </div>

@@ -307,9 +307,7 @@ admin_header('ข่าวและประกาศ', 'news');
     </tbody>
   </table></div>
   <?php if ($pg['pages'] > 1): ?>
-    <nav class="pager" aria-label="หน้า"><?php for ($i = 1; $i <= $pg['pages']; $i++): ?>
-      <?php if ($i === $pg['page']): ?><span class="on"><?= $i ?></span><?php else: ?><a href="<?= e(url('admin/news.php', ['q' => $q, 'category' => $cat, 'unit' => $unitF ?: null, 'status' => $stF, 'page' => $i])) ?>"><?= $i ?></a><?php endif; ?>
-    <?php endfor; ?></nav>
+    <?= pager($pg['page'], $pg['pages'], fn ($i) => url('admin/news.php', ['q' => $q, 'category' => $cat, 'unit' => $unitF ?: null, 'status' => $stF, 'page' => $i])) ?>
   <?php endif; ?>
 </section>
 <?php admin_footer();

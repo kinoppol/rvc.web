@@ -325,3 +325,32 @@ function paginate(int $total, int $perPage, int $page): array
     $page  = min(max(1, $page), $pages);
     return ['page' => $page, 'pages' => $pages, 'offset' => ($page - 1) * $perPage, 'limit' => $perPage, 'total' => $total];
 }
+
+/**
+ * แถบเลขหน้าแบบย่อ: ‹ 1 … 57 [58] 59 … 118 ›
+ * @param callable(?int): string $href คืน URL ของหน้าที่ระบุ (null = หน้าแรก)
+ */
+function pager(int $page, int $pages, callable $href): string
+{
+    if ($pages <= 1) {
+        return '';
+    }
+    $link = fn (int $i, string $text, string $attr = '') => '<a href="' . e($href($i > 1 ? $i : null)) . '"' . $attr . '>' . $text . '</a>';
+    // หน้าแรก หน้าสุดท้าย และรอบหน้าปัจจุบัน · ใกล้ปลายด้านใดแสดง 5 หน้าของด้านนั้นเพื่อให้จำนวนปุ่มคงที่
+    $from = max(1, min($page - 1, $pages - 4));
+    $to   = min($pages, max($page + 1, 5));
+    $show = array_unique([1, ...range($from, $to), $pages]);
+    $out  = $page > 1 ? $link($page - 1, '‹<span class="t"> ก่อนหน้า</span>', ' class="step" rel="prev" aria-label="หน้าก่อนหน้า"') : '';
+    $prev = 0;
+    foreach ($show as $i) {
+        if ($i - $prev === 2) {
+            $out .= $link($i - 1, (string) ($i - 1));   // เว้นหน้าเดียวให้แสดงเลขแทนจุด
+        } elseif ($i - $prev > 2) {
+            $out .= '<span class="gap" aria-hidden="true">…</span>';
+        }
+        $out .= $i === $page ? '<span class="on" aria-current="page">' . $i . '</span>' : $link($i, (string) $i, ' aria-label="หน้า ' . $i . '"');
+        $prev = $i;
+    }
+    $out .= $page < $pages ? $link($page + 1, '<span class="t">ถัดไป </span>›', ' class="step" rel="next" aria-label="หน้าถัดไป"') : '';
+    return '<nav class="pager" aria-label="เลือกหน้า">' . $out . '</nav>';
+}

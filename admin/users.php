@@ -228,9 +228,7 @@ if ($act === 'appoint' && $oa) {
         </table></div>
       </form>
       <?php if ($pg['pages'] > 1): ?>
-        <nav class="pager" aria-label="หน้า"><?php for ($i = 1; $i <= $pg['pages']; $i++): ?>
-          <?php if ($i === $pg['page']): ?><span class="on"><?= $i ?></span><?php else: ?><a href="<?= e(url('admin/users.php', ['act' => 'appoint', 'q' => $q, 'page' => $i])) ?>"><?= $i ?></a><?php endif; ?>
-        <?php endfor; ?></nav>
+        <?= pager($pg['page'], $pg['pages'], fn ($i) => url('admin/users.php', ['act' => 'appoint', 'q' => $q, 'page' => $i])) ?>
       <?php endif; ?>
     </section>
     <?php

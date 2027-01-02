@@ -275,9 +275,13 @@ body{top:0!important}.skiptranslate>iframe,iframe.skiptranslate,#gt-el{display:n
 .card .c{padding:14px 18px 18px}
 .card .m{font-size:.8125rem;color:var(--mute)}
 .card .t{font-weight:600;font-size:1rem;line-height:1.6;margin-top:4px}
-.pager{display:flex;gap:6px;margin-top:32px;flex-wrap:wrap}
-.pager a,.pager span{min-width:40px;min-height:40px;display:inline-grid;place-items:center;padding:0 10px;border:1px solid var(--line);border-radius:3px;text-decoration:none;color:var(--ink)}
-.pager .on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.pager{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:32px;flex-wrap:wrap}
+.pager a,.pager .on{min-width:40px;min-height:40px;display:inline-grid;place-items:center;padding:0 10px;border:1px solid var(--line);border-radius:3px;text-decoration:none;color:var(--ink)}
+.pager .on{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:600}
+.pager a:hover{border-color:var(--navy);color:var(--navy)}
+.pager .step{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 14px;font-weight:600}
+.pager .gap{min-width:20px;text-align:center;color:var(--mute)}
+@media (max-width:600px){.pager{gap:4px;flex-wrap:nowrap}.pager .t{display:none}.pager a,.pager .on{min-width:34px;padding:0 6px}.pager .step{padding:0 6px}.pager .gap{min-width:12px}}
 .article{max-width:780px}
 .article .figure{margin:0 0 28px;aspect-ratio:16/9;background:#e9eef6 center/cover no-repeat;border-radius:4px}
 .prose{font-size:1.0625rem;line-height:1.9}

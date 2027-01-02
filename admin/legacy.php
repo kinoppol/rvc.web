@@ -186,7 +186,7 @@ $done = LegacySite::importedRefs();
 $donePages = LegacySite::importedPages();
 $files = Database::one('SELECT COUNT(*) n, COALESCE(SUM(bytes), 0) b FROM legacy_files') ?? [];
 
-admin_header('นำเข้าจากเว็บเดิม', 'legacy', 'ผู้ดูแลระบบ › นำเข้าจากเว็บเดิม');
+admin_header('นำเข้าจากเว็บเดิม', 'legacy');
 ?>
 <div class="head">
   <div><h1>นำเข้าจากเว็บไซต์เดิม</h1>
@@ -279,9 +279,7 @@ admin_header('นำเข้าจากเว็บเดิม', 'legacy', '�
     </table></div>
   </form>
   <?php if ($list['pages'] > 1): ?>
-    <nav class="pager" aria-label="หน้า"><?php for ($i = 1; $i <= $list['pages']; $i++): ?>
-      <?php if ($i === $list['page']): ?><span class="on"><?= $i ?></span><?php elseif ($i <= 3 || $i > $list['pages'] - 2 || abs($i - $list['page']) <= 2): ?><a href="<?= e(url('admin/legacy.php', ['src' => $src, 'q' => $q ?: null, 'page' => $i])) ?>"><?= $i ?></a><?php elseif ($i === 4 || $i === $list['pages'] - 2): ?><span>…</span><?php endif; ?>
-    <?php endfor; ?></nav>
+    <?= pager($list['page'], $list['pages'], fn ($i) => url('admin/legacy.php', ['src' => $src, 'q' => $q ?: null, 'page' => $i])) ?>
   <?php endif; ?>
 <?php endif; ?>
 </section>
