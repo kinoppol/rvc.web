@@ -218,9 +218,8 @@ final class Ai
 
     private static function siteOrigin(): string
     {
-        $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
         $host  = preg_replace('/[^A-Za-z0-9.\-:\[\]]/', '', (string) ($_SERVER['HTTP_HOST'] ?? 'localhost'));
-        return ($https ? 'https' : 'http') . '://' . $host . base_url() . '/';
+        return (is_https() ? 'https' : 'http') . '://' . $host . base_url() . '/';
     }
 
     /** แปลงผลลัพธ์ที่ผิดพลาดเป็นข้อความภาษาไทยที่เข้าใจได้ */

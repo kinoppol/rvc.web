@@ -49,6 +49,29 @@ function redirect(string $to): never
     exit;
 }
 
+/** คำขอนี้มาผ่าน HTTPS หรือไม่ (รวมกรณีพร็อกซี/Cloudflare Tunnel รับ HTTPS แล้วส่งต่อมาเป็น HTTP) */
+function is_https(): bool
+{
+    return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+}
+
+/**
+ * IP จริงของผู้ใช้ — เชื่อ header CF-Connecting-IP เฉพาะเมื่อคำขอมาจากพร็อกซีที่เชื่อถือ
+ * ค่าเริ่มต้นคือที่อยู่ภายใน/เครื่องเดียวกัน · จำกัดเป็นราย IP ได้ด้วย 'app' => ['trusted_proxies' => ['192.168.100.1']]
+ */
+function client_ip(): string
+{
+    $remote  = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+    $proxies = $GLOBALS['config']['app']['trusted_proxies'] ?? null;
+    $trusted = is_array($proxies)
+        ? in_array($remote, $proxies, true)
+        : filter_var($remote, FILTER_VALIDATE_IP) !== false
+            && filter_var($remote, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+    $real = trim((string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? ''));
+    return substr($trusted && filter_var($real, FILTER_VALIDATE_IP) !== false ? $real : $remote, 0, 45);
+}
+
 function is_post(): bool
 {
     return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';

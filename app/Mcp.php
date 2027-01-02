@@ -104,7 +104,7 @@ final class Mcp
         if (!$u) {
             return null;
         }
-        Database::run('UPDATE mcp_tokens SET last_used_at = NOW(), last_ip = ? WHERE id = ?', [substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45), $t['id']]);
+        Database::run('UPDATE mcp_tokens SET last_used_at = NOW(), last_ip = ? WHERE id = ?', [client_ip(), $t['id']]);
         return new self($u, $t);
     }
 
@@ -406,8 +406,7 @@ final class Mcp
 
     public static function origin(): string
     {
-        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
-        return ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+        return (is_https() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
     }
 
     /* ------------------------------ ส่วนขยาย Claude Desktop (.mcpb) ------------------------------ */

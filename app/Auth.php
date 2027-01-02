@@ -25,7 +25,7 @@ final class Auth
             'lifetime' => 0,
             'path'     => base_url() . '/',
             'httponly' => true,
-            'secure'   => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+            'secure'   => is_https(),
             'samesite' => 'Lax',
         ]);
         ini_set('session.use_strict_mode', '1');
@@ -33,10 +33,17 @@ final class Auth
         session_start();
     }
 
+    /** IPv6 นับรวมทั้งวง /64 เพราะผู้ใช้หนึ่งรายเปลี่ยนที่อยู่ในวงเดียวกันได้ไม่จำกัด */
+    private static function attemptKey(string $ip): string
+    {
+        $bin = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false ? inet_pton($ip) : false;
+        return $bin === false ? $ip : inet_ntop(substr($bin, 0, 8) . str_repeat("\0", 8)) . '/64';
+    }
+
     /** @return true|string true เมื่อสำเร็จ หรือข้อความข้อผิดพลาด */
     public static function attempt(string $username, string $password): true|string
     {
-        $ip = substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
+        $ip = self::attemptKey(client_ip());
         $fails = (int) Database::value(
             'SELECT COUNT(*) FROM login_attempts WHERE ip = ? AND attempted_at > NOW() - INTERVAL ? MINUTE',
             [$ip, self::LOCK_MINUTES]

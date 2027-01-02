@@ -8,6 +8,7 @@ return [
         'debug'    => false,      // true = แสดงข้อผิดพลาดบนหน้าจอ (ห้ามเปิดบนเซิร์ฟเวอร์จริง)
         'self_update' => true,    // false = ปิดปุ่มอัปเดตระบบจาก git ในหน้าจัดการ
         'base_url' => '',         // เว้นว่าง = ตรวจหาอัตโนมัติ เช่น '/rvc.web'
+        // 'trusted_proxies' => ['192.168.100.1'],  // IP ของพร็อกซี/Cloudflare Tunnel ที่ให้เชื่อ CF-Connecting-IP (ไม่ระบุ = IP ภายในทั้งหมด)
     ],
     'db' => [
         'host' => '127.0.0.1',
